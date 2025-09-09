@@ -24,7 +24,10 @@ coverage
 .lock-wscript
 
 # Compiled binary addons (http://nodejs.org/api/addons.html)
-build/Release
+dist
+
+# Environment variables files
+.env
 
 # Dependency directories
 node_modules/
@@ -56,3 +59,6 @@ profile-*
 profile*
 *clinic*
 *flamegraph*
+
+# prisma
+/generated/prisma
