@@ -1,0 +1,137 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model WatchList {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  isActive    Boolean  @default(true)
+  
+  // Relations
+  terms       WatchTerm[]
+  events      Event[]
+  
+  @@map("watch_lists")
+}
+
+model WatchTerm {
+  id          String   @id @default(cuid())
+  term        String
+  termType    TermType @default(KEYWORD)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  watchListId String
+  watchList   WatchList @relation(fields: [watchListId], references: [id], onDelete: Cascade)
+  matchedEvents EventTermMatch[]
+  
+  @@map("watch_terms")
+  @@unique([term, watchListId])
+  @@index([watchListId])
+  @@index([term])
+}
+
+model Event {
+  id              String        @id @default(cuid())
+  title           String
+  description     String
+  source          String        // Source of the event (e.g., "domain_monitor", "social_media", etc.)
+  rawData         Json?         // Store original event data
+  severity        Severity      @default(LOW)
+  status          EventStatus   @default(PENDING)
+  correlationId   String        @unique // For traceability
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  
+  // AI Enhancement fields
+  aiSummary       String?       // AI-generated summary
+  aiClassification String?      // AI classification reasoning
+  aiRecommendation String?      // AI suggested next action
+  aiProcessedAt   DateTime?     // When AI processing was completed
+  
+  // Relations
+  watchListId     String
+  watchList       WatchList     @relation(fields: [watchListId], references: [id], onDelete: Cascade)
+  matchedTerms    EventTermMatch[]
+  aiLogs          AIProcessingLog[]
+  
+  @@map("events")
+  @@index([watchListId])
+  @@index([severity])
+  @@index([status])
+  @@index([createdAt])
+  @@index([correlationId])
+}
+
+model EventTermMatch {
+  id        String @id @default(cuid())
+  eventId   String
+  termId    String
+  matchType String // How the term was matched (exact, partial, regex, etc.)
+  
+  // Relations
+  event     Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  term      WatchTerm @relation(fields: [termId], references: [id], onDelete: Cascade)
+  
+  @@map("event_term_matches")
+  @@unique([eventId, termId])
+  @@index([eventId])
+  @@index([termId])
+}
+
+model AIProcessingLog {
+  id            String   @id @default(cuid())
+  eventId       String
+  provider      String   // "openai", "azure", "mock", etc.
+  model         String?  // Model used (e.g., "gpt-4", "gpt-3.5-turbo")
+  prompt        String   // The prompt sent to AI
+  response      String   // AI response
+  tokensUsed    Int?     // Tokens consumed
+  processingTime Int     // Processing time in milliseconds
+  correlationId String   // Same as event correlation ID
+  createdAt     DateTime @default(now())
+  
+  // Relations
+  event         Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  
+  @@map("ai_processing_logs")
+  @@unique([eventId, correlationId])
+  @@index([eventId])
+  @@index([correlationId])
+  @@index([createdAt])
+}
+
+enum TermType {
+  KEYWORD
+  DOMAIN
+  EMAIL
+  BRAND
+  REGEX
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum EventStatus {
+  PENDING
+  PROCESSING
+  PROCESSED
+  REVIEWED
+  ARCHIVED
+}
+

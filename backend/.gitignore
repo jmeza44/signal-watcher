@@ -61,4 +61,4 @@ profile*
 *flamegraph*
 
 # prisma
-/generated/prisma
+src/generated/prisma

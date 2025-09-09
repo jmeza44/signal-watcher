@@ -1,18 +1,15 @@
-'use strict'
-
-const { test } = require('node:test')
-const assert = require('node:assert')
-
-const Fastify = require('fastify')
-const Support = require('../../plugins/support')
+import { test } from 'node:test';
+import assert from 'node:assert';
+import Fastify from 'fastify';
+import Support from '../../plugins/support';
 
 test('support works standalone', async (t) => {
-  const fastify = Fastify()
-  fastify.register(Support)
+  const fastify = Fastify();
+  await fastify.register(Support);
 
-  await fastify.ready()
-  assert.equal(fastify.someSupport(), 'hugs')
-})
+  await fastify.ready();
+  assert.equal(fastify.someSupport(), 'hugs');
+});
 
 // You can also use plugin with opts in fastify v2
 //

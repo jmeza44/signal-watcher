@@ -1,17 +1,15 @@
-'use strict'
-
-const { test } = require('node:test')
-const assert = require('node:assert')
-const { build } = require('../helper')
+import { test } from 'node:test';
+import assert from 'node:assert';
+import { build } from '../helper';
 
 test('default root route', async (t) => {
-  const app = await build(t)
+  const app = await build(t);
 
   const res = await app.inject({
     url: '/'
-  })
-  assert.deepStrictEqual(JSON.parse(res.payload), { root: true })
-})
+  });
+  assert.deepStrictEqual(JSON.parse(res.payload), { root: true });
+});
 
 // inject callback style:
 //
