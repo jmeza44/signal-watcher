@@ -2,25 +2,30 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 import { build } from '../helper';
 
-test('default root route', async (t) => {
+test('health check endpoint', async (t) => {
   const app = await build(t);
 
   const res = await app.inject({
     url: '/'
   });
-  assert.deepStrictEqual(JSON.parse(res.payload), { root: true });
+  
+  const payload = JSON.parse(res.payload);
+  assert.strictEqual(payload.status, 'ok');
+  assert.strictEqual(payload.service, 'signal-watcher-api');
+  assert.strictEqual(payload.version, '1.0.0');
+  assert.ok(payload.timestamp);
+  assert.ok(typeof payload.uptime === 'number');
 });
 
-// inject callback style:
-//
-// test('default root route', (t) => {
-//   t.plan(2)
-//   const app = await build(t)
-//
-//   app.inject({
-//     url: '/'
-//   }, (err, res) => {
-//     t.error(err)
-//     assert.deepStrictEqual(JSON.parse(res.payload), { root: true })
-//   })
-// })
+test('health endpoint', async (t) => {
+  const app = await build(t);
+
+  const res = await app.inject({
+    url: '/health'
+  });
+  
+  const payload = JSON.parse(res.payload);
+  assert.strictEqual(payload.status, 'healthy');
+  assert.strictEqual(payload.checks.server, 'ok');
+  assert.ok(payload.checks.timestamp);
+});

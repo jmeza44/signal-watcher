@@ -4,8 +4,7 @@ import { FastifyInstance } from 'fastify';
 
 declare module 'fastify' {
   interface FastifyInstance {
-    // Custom decorators from support plugin
-    someSupport(): string;
+    // Custom decorators will be added here as we build Signal Watcher functionality
   }
 
   interface FastifyRequest {
