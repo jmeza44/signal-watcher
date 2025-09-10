@@ -1,51 +1,17 @@
 import { AppLayout } from "@/components/layout/app-layout"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { RefreshCw, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react"
 import { apiClient } from "@/lib/api-client"
 import type { Event, EventFilters } from "@/types/api"
-import Link from "next/link"
-import { GenerateEventButton } from "@/components/events/generate-event-button"
-import { EventFiltersComponent } from "@/components/events/event-filters"
-import { PageSizeSelector } from "@/components/events/page-size-selector"
+import {
+  EventsHeader,
+  EventsErrorState,
+  EventsEmptyState,
+  EventsHeatMapLegend,
+  EventsGrid,
+  EventsPagination
+} from "@/components/events"
 
 interface EventsPageProps {
   searchParams?: Promise<{ [key: string]: string | string[] | undefined }>
-}
-
-function getSeverityColor(severity: Event["severity"]) {
-  switch (severity) {
-    case "CRITICAL":
-      return "destructive"
-    case "HIGH":
-      return "destructive"
-    case "MEDIUM":
-      return "secondary"
-    case "LOW":
-      return "outline"
-    default:
-      return "outline"
-  }
-}
-
-function getMatchHeatMapStyle(matchCount: number): string {
-  if (matchCount === 0) return ""
-  
-  // Create heat map effect based on match count using different colors
-  // Low matches: light yellow (1-2 matches)
-  // Medium-low matches: light orange (3-5 matches)
-  // Medium-high matches: light red (6-10 matches)
-  // High matches: light purple (10+ matches)
-  if (matchCount <= 2) {
-    return "bg-yellow-50 border-yellow-200 hover:bg-yellow-100"
-  } else if (matchCount <= 5) {
-    return "bg-orange-50 border-orange-200 hover:bg-orange-100"
-  } else if (matchCount <= 10) {
-    return "bg-red-50 border-red-200 hover:bg-red-100"
-  } else {
-    return "bg-purple-50 border-purple-200 hover:bg-purple-100"
-  }
 }
 
 export default async function EventsPage({ searchParams }: EventsPageProps) {
@@ -74,235 +40,20 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
   return (
     <AppLayout title="Events">
       <div className="flex flex-col gap-y-6 h-full overflow-hidden">
-        {/* Header Actions */}
-        <div className="flex-initial flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <EventFiltersComponent currentFilters={filters} />
-            <PageSizeSelector currentLimit={filters.limit || 10} />
-          </div>
-          
-          <div className="flex space-x-2">
-            <Button variant="outline" size="sm" asChild>
-              <Link href={`/events?${(() => {
-                const params = new URLSearchParams()
-                if (filters.watchListId) params.set('watchListId', filters.watchListId)
-                if (filters.severity) params.set('severity', filters.severity)
-                if (filters.limit) params.set('limit', filters.limit.toString())
-                if (filters.offset) params.set('offset', filters.offset.toString())
-                return params.toString()
-              })()}`}>
-                <RefreshCw className="mr-2 h-4 w-4" />
-                Refresh
-              </Link>
-            </Button>
-            <GenerateEventButton />
-          </div>
-        </div>
+        <EventsHeader filters={filters} />
 
-        {/* Error State */}
-        {error && (
-          <Card className="flex-auto border-red-200 bg-red-50">
-            <CardContent className="pt-6">
-              <p className="text-red-700">Error loading events: {error}</p>
-            </CardContent>
-          </Card>
-        )}
+        {error && <EventsErrorState error={error} />}
 
-        {/* Empty State */}
-        {!error && events.length === 0 && (
-          <Card className='flex-auto'>
-            <CardContent className="pt-6 text-center">
-              <p className="text-muted-foreground">
-                No events found. Try adjusting your filters or generate a new event.
-              </p>
-            </CardContent>
-          </Card>
-        )}
+        {!error && events.length === 0 && <EventsEmptyState />}
 
-        {/* Heat Map Legend */}
         {!error && events.length > 0 && (
-          <div className="text-xs text-muted-foreground flex items-center space-x-4">
-            <span>Event highlighting:</span>
-            <div className="flex items-center space-x-2">
-              <div className="w-3 h-3 bg-yellow-50 border border-yellow-200 rounded"></div>
-              <span>1-2 matches</span>
-            </div>
-            <div className="flex items-center space-x-2">
-              <div className="w-3 h-3 bg-orange-50 border border-orange-200 rounded"></div>
-              <span>3-5 matches</span>
-            </div>
-            <div className="flex items-center space-x-2">
-              <div className="w-3 h-3 bg-red-50 border border-red-200 rounded"></div>
-              <span>6-10 matches</span>
-            </div>
-            <div className="flex items-center space-x-2">
-              <div className="w-3 h-3 bg-purple-50 border border-purple-200 rounded"></div>
-              <span>10+ matches</span>
-            </div>
-          </div>
+          <>
+            <EventsHeatMapLegend />
+            <EventsGrid events={events} />
+          </>
         )}
 
-        {/* Events List */}
-        {!error && events.length > 0 && (
-          <div className="flex-auto overflow-y-auto pr-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 auto-rows-fr">
-              {events.map((event) => (
-                <Card 
-                  key={event.id} 
-                  className={`cursor-pointer hover:shadow-md transition-shadow flex flex-col ${getMatchHeatMapStyle(event.matchCount)}`}
-                >
-                  <CardHeader className="pb-3 flex-initial">
-                    <div className="space-y-2">
-                      <CardTitle className="text-base leading-tight line-clamp-2">{event.title}</CardTitle>
-                      <CardDescription className="text-sm line-clamp-3">
-                        {event.description || 'No description available'}
-                      </CardDescription>
-                    </div>
-                    <div className="flex flex-wrap gap-2 pt-2">
-                      <Badge variant={getSeverityColor(event.severity)} className="text-xs">
-                        {event.severity}
-                      </Badge>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="pt-0 flex-auto flex flex-col justify-end">
-                    <div className="space-y-2 text-xs text-muted-foreground">
-                      <div className="flex justify-between">
-                        <span><strong>Source:</strong> {event.source}</span>
-                        {event.matchCount > 0 && (
-                          <span><strong>{event.matchCount}</strong> match{event.matchCount !== 1 ? 'es' : ''}</span>
-                        )}
-                      </div>
-                      <div className="flex justify-between gap-x-3 items-center">
-                        <span className='flex-auto truncate' title={event.correlationId}>
-                          <strong>ID:</strong> {event.correlationId}
-                        </span>
-                        <span className="flex-initial text-right w-max whitespace-nowrap">
-                          {new Date(event.createdAt).toLocaleString()}
-                        </span>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Pagination Controls */}
-        {pagination && pagination.totalPages > 1 && (
-          <div className="flex-initial flex items-center justify-between">
-            <div className="text-sm text-muted-foreground">
-              Showing {(pagination.page - 1) * pagination.limit + 1} to{" "}
-              {Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total} events
-            </div>
-            <div className="flex items-center space-x-2">
-              {/* Go to first page */}
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={pagination.page === 1}
-                asChild={pagination.page > 1}
-              >
-                {pagination.page > 1 ? (
-                  <Link href={`/events?${(() => {
-                    const params = new URLSearchParams()
-                    if (filters.watchListId) params.set('watchListId', filters.watchListId)
-                    if (filters.severity) params.set('severity', filters.severity)
-                    if (filters.limit) params.set('limit', filters.limit.toString())
-                    params.set('offset', '0')
-                    return params.toString()
-                  })()}`} title="Go to first page">
-                    <ChevronsLeft className="h-4 w-4" />
-                  </Link>
-                ) : (
-                  <span title="Go to first page">
-                    <ChevronsLeft className="h-4 w-4" />
-                  </span>
-                )}
-              </Button>
-
-              {/* Previous page */}
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={pagination.page === 1}
-                asChild={pagination.page > 1}
-              >
-                {pagination.page > 1 ? (
-                  <Link href={`/events?${(() => {
-                    const params = new URLSearchParams()
-                    if (filters.watchListId) params.set('watchListId', filters.watchListId)
-                    if (filters.severity) params.set('severity', filters.severity)
-                    if (filters.limit) params.set('limit', filters.limit.toString())
-                    params.set('offset', Math.max(0, filters.offset! - filters.limit!).toString())
-                    return params.toString()
-                  })()}`} title="Previous page">
-                    <ChevronLeft className="h-4 w-4" />
-                  </Link>
-                ) : (
-                  <span title="Previous page">
-                    <ChevronLeft className="h-4 w-4" />
-                  </span>
-                )}
-              </Button>
-
-              {/* Current page info */}
-              <span className="text-sm px-2">
-                Page {pagination.page} of {pagination.totalPages}
-              </span>
-
-              {/* Next page */}
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={pagination.page === pagination.totalPages}
-                asChild={pagination.page < pagination.totalPages}
-              >
-                {pagination.page < pagination.totalPages ? (
-                  <Link href={`/events?${(() => {
-                    const params = new URLSearchParams()
-                    if (filters.watchListId) params.set('watchListId', filters.watchListId)
-                    if (filters.severity) params.set('severity', filters.severity)
-                    if (filters.limit) params.set('limit', filters.limit.toString())
-                    params.set('offset', (filters.offset! + filters.limit!).toString())
-                    return params.toString()
-                  })()}`} title="Next page">
-                    <ChevronRight className="h-4 w-4" />
-                  </Link>
-                ) : (
-                  <span title="Next page">
-                    <ChevronRight className="h-4 w-4" />
-                  </span>
-                )}
-              </Button>
-
-              {/* Go to last page */}
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={pagination.page === pagination.totalPages}
-                asChild={pagination.page < pagination.totalPages}
-              >
-                {pagination.page < pagination.totalPages ? (
-                  <Link href={`/events?${(() => {
-                    const params = new URLSearchParams()
-                    if (filters.watchListId) params.set('watchListId', filters.watchListId)
-                    if (filters.severity) params.set('severity', filters.severity)
-                    if (filters.limit) params.set('limit', filters.limit.toString())
-                    params.set('offset', ((pagination.totalPages - 1) * pagination.limit).toString())
-                    return params.toString()
-                  })()}`} title="Go to last page">
-                    <ChevronsRight className="h-4 w-4" />
-                  </Link>
-                ) : (
-                  <span title="Go to last page">
-                    <ChevronsRight className="h-4 w-4" />
-                  </span>
-                )}
-              </Button>
-            </div>
-          </div>
-        )}
+        {pagination && <EventsPagination pagination={pagination} filters={filters} />}
       </div>
     </AppLayout>
   )
