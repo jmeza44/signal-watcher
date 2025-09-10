@@ -162,44 +162,50 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
 
         {/* Events List */}
         {!error && events.length > 0 && (
-          <div className="flex-auto space-y-4 overflow-y-auto pr-4">
-            {events.map((event) => (
-              <Card 
-                key={event.id} 
-                className={`cursor-pointer hover:shadow-md transition-shadow ${getMatchHeatMapStyle(event.matchCount)}`}
-              >
-                <CardHeader>
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <CardTitle className="text-lg">{event.title}</CardTitle>
-                      <CardDescription>{event.description || 'No description available'}</CardDescription>
+          <div className="flex-auto overflow-y-auto pr-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
+              {events.map((event) => (
+                <Card 
+                  key={event.id} 
+                  className={`cursor-pointer hover:shadow-md transition-shadow h-fit ${getMatchHeatMapStyle(event.matchCount)}`}
+                >
+                  <CardHeader className="pb-3">
+                    <div className="space-y-2">
+                      <CardTitle className="text-base leading-tight line-clamp-2">{event.title}</CardTitle>
+                      <CardDescription className="text-sm line-clamp-2">
+                        {event.description || 'No description available'}
+                      </CardDescription>
                     </div>
-                    <div className="flex space-x-2 ml-4">
-                      <Badge variant={getSeverityColor(event.severity)}>
+                    <div className="flex flex-wrap gap-2 pt-2">
+                      <Badge variant={getSeverityColor(event.severity)} className="text-xs">
                         {event.severity}
                       </Badge>
-                      <Badge variant={getStatusColor(event.status)}>
+                      <Badge variant={getStatusColor(event.status)} className="text-xs">
                         {event.status.charAt(0) + event.status.slice(1).toLowerCase()}
                       </Badge>
                     </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex items-center justify-between text-sm text-muted-foreground">
-                    <div className="flex space-x-4">
-                      <span><strong>Source:</strong> {event.source}</span>
-                      {event.matchCount > 0 && (
-                        <span><strong>Matches:</strong> {event.matchCount} term(s)</span>
-                      )}
-                      {event.correlationId && (
-                        <span><strong>ID:</strong> {event.correlationId.slice(0, 8)}...</span>
-                      )}
+                  </CardHeader>
+                  <CardContent className="pt-0">
+                    <div className="space-y-2 text-xs text-muted-foreground">
+                      <div className="flex justify-between">
+                        <span><strong>Source:</strong> {event.source}</span>
+                        {event.matchCount > 0 && (
+                          <span><strong>{event.matchCount}</strong> match{event.matchCount !== 1 ? 'es' : ''}</span>
+                        )}
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span title={event.correlationId}>
+                          <strong>ID:</strong> {event.correlationId.slice(0, 8)}...
+                        </span>
+                        <span className="text-right">
+                          {new Date(event.createdAt).toLocaleString()}
+                        </span>
+                      </div>
                     </div>
-                    <span>{new Date(event.createdAt).toLocaleString()}</span>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
           </div>
         )}
 
