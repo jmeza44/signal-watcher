@@ -32,18 +32,19 @@ function getSeverityColor(severity: Event["severity"]) {
 function getMatchHeatMapStyle(matchCount: number): string {
   if (matchCount === 0) return ""
   
-  // Create heat map effect based on match count
-  // Low matches: light blue tint
-  // Medium matches: stronger blue tint  
-  // High matches: strong blue background
+  // Create heat map effect based on match count using different colors
+  // Low matches: light yellow (1-2 matches)
+  // Medium-low matches: light orange (3-5 matches)
+  // Medium-high matches: light red (6-10 matches)
+  // High matches: light purple (10+ matches)
   if (matchCount <= 2) {
-    return "bg-blue-50 border-blue-200 hover:bg-blue-100"
+    return "bg-yellow-50 border-yellow-200 hover:bg-yellow-100"
   } else if (matchCount <= 5) {
-    return "bg-blue-100 border-blue-300 hover:bg-blue-200"
+    return "bg-orange-50 border-orange-200 hover:bg-orange-100"
   } else if (matchCount <= 10) {
-    return "bg-blue-200 border-blue-400 hover:bg-blue-300"
+    return "bg-red-50 border-red-200 hover:bg-red-100"
   } else {
-    return "bg-blue-300 border-blue-500 hover:bg-blue-400"
+    return "bg-purple-50 border-purple-200 hover:bg-purple-100"
   }
 }
 
@@ -123,19 +124,19 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
           <div className="text-xs text-muted-foreground flex items-center space-x-4">
             <span>Event highlighting:</span>
             <div className="flex items-center space-x-2">
-              <div className="w-3 h-3 bg-blue-50 border border-blue-200 rounded"></div>
+              <div className="w-3 h-3 bg-yellow-50 border border-yellow-200 rounded"></div>
               <span>1-2 matches</span>
             </div>
             <div className="flex items-center space-x-2">
-              <div className="w-3 h-3 bg-blue-100 border border-blue-300 rounded"></div>
+              <div className="w-3 h-3 bg-orange-50 border border-orange-200 rounded"></div>
               <span>3-5 matches</span>
             </div>
             <div className="flex items-center space-x-2">
-              <div className="w-3 h-3 bg-blue-200 border border-blue-400 rounded"></div>
+              <div className="w-3 h-3 bg-red-50 border border-red-200 rounded"></div>
               <span>6-10 matches</span>
             </div>
             <div className="flex items-center space-x-2">
-              <div className="w-3 h-3 bg-blue-300 border border-blue-500 rounded"></div>
+              <div className="w-3 h-3 bg-purple-50 border border-purple-200 rounded"></div>
               <span>10+ matches</span>
             </div>
           </div>
@@ -144,16 +145,16 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
         {/* Events List */}
         {!error && events.length > 0 && (
           <div className="flex-auto overflow-y-auto pr-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 auto-rows-fr">
               {events.map((event) => (
                 <Card 
                   key={event.id} 
-                  className={`cursor-pointer hover:shadow-md transition-shadow h-fit ${getMatchHeatMapStyle(event.matchCount)}`}
+                  className={`cursor-pointer hover:shadow-md transition-shadow flex flex-col ${getMatchHeatMapStyle(event.matchCount)}`}
                 >
-                  <CardHeader className="pb-3">
+                  <CardHeader className="pb-3 flex-initial">
                     <div className="space-y-2">
                       <CardTitle className="text-base leading-tight line-clamp-2">{event.title}</CardTitle>
-                      <CardDescription className="text-sm line-clamp-2">
+                      <CardDescription className="text-sm line-clamp-3">
                         {event.description || 'No description available'}
                       </CardDescription>
                     </div>
@@ -163,7 +164,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
                       </Badge>
                     </div>
                   </CardHeader>
-                  <CardContent className="pt-0">
+                  <CardContent className="pt-0 flex-auto flex flex-col justify-end">
                     <div className="space-y-2 text-xs text-muted-foreground">
                       <div className="flex justify-between">
                         <span><strong>Source:</strong> {event.source}</span>
