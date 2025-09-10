@@ -14,11 +14,6 @@ import {
 import { useEventUpdates } from "@/hooks/use-websocket"
 import { useEffect, useState, useCallback, useMemo } from "react"
 import { useSearchParams } from "next/navigation"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Bell, X } from "lucide-react"
-import { toast } from "sonner"
 
 export default function EventsPage() {
   const searchParams = useSearchParams()
@@ -33,9 +28,6 @@ export default function EventsPage() {
     timestamp: string
   }>>([])
 
-  // Get the most recent notification for display
-  const latestNotification = newEventNotifications[newEventNotifications.length - 1]
-
   // Build filters from search params
   const filters: EventFilters = useMemo(() => ({
     watchListId: searchParams.get('watchListId') || undefined,
@@ -43,11 +35,6 @@ export default function EventsPage() {
     limit: searchParams.get('limit') ? parseInt(searchParams.get('limit')!) : 10,
     offset: searchParams.get('offset') ? parseInt(searchParams.get('offset')!) : 0
   }), [searchParams])
-
-  // Clear notifications function
-  const clearNotifications = useCallback(() => {
-    setNewEventNotifications([])
-  }, [])
 
   // Load events function
   const loadEvents = useCallback(async () => {
@@ -89,14 +76,6 @@ export default function EventsPage() {
       }
       
       setNewEventNotifications(prev => [...prev, notification].slice(-5)) // Keep last 5 notifications
-
-      // Show toast for critical/high severity events
-      if (['HIGH', 'CRITICAL'].includes(eventData.severity)) {
-        toast.error(`${eventData.severity} Event: ${eventData.title}`, {
-          description: `Detected ${eventData.matchCount} matches - Requires attention`,
-          duration: 10000, // 10 seconds for critical events
-        })
-      }
 
       // Auto-remove notification after 8 seconds for high/critical, 5 seconds for others
       const timeout = ['HIGH', 'CRITICAL'].includes(eventData.severity) ? 8000 : 5000
