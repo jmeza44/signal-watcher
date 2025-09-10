@@ -1,5 +1,6 @@
 import path from "node:path";
 import AutoLoad from "@fastify/autoload";
+import fastifySchedule from '@fastify/schedule';
 import { FastifyInstance, FastifyPluginAsync } from "fastify";
 
 // Import core plugins explicitly for proper loading order
@@ -7,6 +8,7 @@ import prismaPlugin from "./db/prisma";
 import servicesPlugin from "./services";
 import errorHandlerPlugin from "./plugins/error-handler";
 import responseHelperPlugin from "./plugins/response-helper";
+import eventsGeneration from './background-tasks/events-generation';
 
 // Pass --options via CLI arguments in command to enable these options.
 export const options = {};
@@ -19,7 +21,7 @@ const app: FastifyPluginAsync = async (fastify: FastifyInstance, opts): Promise<
   await fastify.register(responseHelperPlugin);
 
   // 3. Register ecosystem plugins (helmet, cors, jwt, etc.)
-  // TODO: Add ecosystem plugins here
+  fastify.register(fastifySchedule);
 
   // 4. Register Prisma plugin (DB must be ready before everything else)
   await fastify.register(prismaPlugin);
@@ -47,6 +49,12 @@ const app: FastifyPluginAsync = async (fastify: FastifyInstance, opts): Promise<
       console.log('🔍 AutoLoad checking file:', path);
       return true;
     }
+  });
+
+  // 9. Register background tasks that depend on fully initialized services
+  fastify.ready().then(() => {
+    // `scheduler` is added by the fastify-schedule plugin
+    fastify.scheduler.addSimpleIntervalJob(eventsGeneration);
   });
 };
 

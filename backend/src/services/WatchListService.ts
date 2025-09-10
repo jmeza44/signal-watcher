@@ -12,9 +12,8 @@ export interface CreateWatchListRequest {
 
 export interface WatchListWithDetails extends WatchList {
   terms: WatchTerm[];
-  events?: any[];
   _count?: {
-    events: number;
+    matchedEvents: number;
   };
 }
 
@@ -22,22 +21,45 @@ export class WatchListService {
   constructor(private prisma: PrismaClient) {}
 
   /**
-   * Get all watch lists with terms and event counts
+   * Get all watch lists with terms and matched event counts
    */
   async getAllWatchLists(): Promise<WatchListWithDetails[]> {
-    return await this.prisma.watchList.findMany({
+    const watchLists = await this.prisma.watchList.findMany({
       include: {
-        terms: true,
-        _count: {
-          select: {
-            events: true
-          }
-        }
+        terms: true
       },
       orderBy: {
         createdAt: 'desc'
       }
     });
+
+    // For each watch list, count matched events through EventTermMatch
+    const watchListsWithCounts = await Promise.all(
+      watchLists.map(async (watchList) => {
+        // Count unique events that match terms from this watch list
+        const matchedEvents = await this.prisma.event.findMany({
+          where: {
+            matchedTerms: {
+              some: {
+                term: {
+                  watchListId: watchList.id
+                }
+              }
+            }
+          },
+          select: { id: true }
+        });
+
+        return {
+          ...watchList,
+          _count: {
+            matchedEvents: matchedEvents.length
+          }
+        };
+      })
+    );
+
+    return watchListsWithCounts;
   }
 
   /**
@@ -63,31 +85,40 @@ export class WatchListService {
   }
 
   /**
-   * Get watch list by ID with full details including recent events
+   * Get watch list by ID with full details
    */
   async getWatchListById(id: string): Promise<WatchListWithDetails | null> {
-    return await this.prisma.watchList.findUnique({
+    const watchList = await this.prisma.watchList.findUnique({
       where: { id },
       include: {
-        terms: true,
-        events: {
-          take: 10,
-          orderBy: { createdAt: 'desc' },
-          include: {
-            matchedTerms: {
-              include: {
-                term: true
-              }
-            }
-          }
-        },
-        _count: {
-          select: {
-            events: true
-          }
-        }
+        terms: true
       }
     });
+
+    if (!watchList) {
+      return null;
+    }
+
+    // Count matched events for this watch list
+    const matchedEvents = await this.prisma.event.findMany({
+      where: {
+        matchedTerms: {
+          some: {
+            term: {
+              watchListId: watchList.id
+            }
+          }
+        }
+      },
+      select: { id: true }
+    });
+
+    return {
+      ...watchList,
+      _count: {
+        matchedEvents: matchedEvents.length
+      }
+    };
   }
 
   /**
@@ -103,7 +134,7 @@ export class WatchListService {
       return null;
     }
 
-    return await this.prisma.watchList.update({
+    const updated = await this.prisma.watchList.update({
       where: { id },
       data: {
         name: data.name,
@@ -113,14 +144,30 @@ export class WatchListService {
         // In a real application, you'd want to handle term CRUD operations separately
       },
       include: {
-        terms: true,
-        _count: {
-          select: {
-            events: true
-          }
-        }
+        terms: true
       }
     });
+
+    // Count matched events for this watch list
+    const matchedEvents = await this.prisma.event.findMany({
+      where: {
+        matchedTerms: {
+          some: {
+            term: {
+              watchListId: updated.id
+            }
+          }
+        }
+      },
+      select: { id: true }
+    });
+
+    return {
+      ...updated,
+      _count: {
+        matchedEvents: matchedEvents.length
+      }
+    };
   }
 
   /**
@@ -162,19 +209,41 @@ export class WatchListService {
    * Get watch lists by activity status
    */
   async getWatchListsByStatus(isActive: boolean): Promise<WatchListWithDetails[]> {
-    return await this.prisma.watchList.findMany({
+    const watchLists = await this.prisma.watchList.findMany({
       where: { isActive },
       include: {
-        terms: true,
-        _count: {
-          select: {
-            events: true
-          }
-        }
+        terms: true
       },
       orderBy: {
         createdAt: 'desc'
       }
     });
+
+    // For each watch list, count matched events
+    const watchListsWithCounts = await Promise.all(
+      watchLists.map(async (watchList) => {
+        const matchedEvents = await this.prisma.event.findMany({
+          where: {
+            matchedTerms: {
+              some: {
+                term: {
+                  watchListId: watchList.id
+                }
+              }
+            }
+          },
+          select: { id: true }
+        });
+
+        return {
+          ...watchList,
+          _count: {
+            matchedEvents: matchedEvents.length
+          }
+        };
+      })
+    );
+
+    return watchListsWithCounts;
   }
 }
