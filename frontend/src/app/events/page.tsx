@@ -171,11 +171,11 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
                           <span><strong>{event.matchCount}</strong> match{event.matchCount !== 1 ? 'es' : ''}</span>
                         )}
                       </div>
-                      <div className="flex justify-between items-center">
-                        <span title={event.correlationId}>
-                          <strong>ID:</strong> {event.correlationId.slice(0, 8)}...
+                      <div className="flex justify-between gap-x-3 items-center">
+                        <span className='flex-auto truncate' title={event.correlationId}>
+                          <strong>ID:</strong> {event.correlationId}
                         </span>
-                        <span className="text-right">
+                        <span className="flex-initial text-right w-max whitespace-nowrap">
                           {new Date(event.createdAt).toLocaleString()}
                         </span>
                       </div>
