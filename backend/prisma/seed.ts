@@ -97,25 +97,25 @@ async function main() {
     createdDomainTerms.push(term);
   }
 
-  // Create sample events
+  // Create sample events (standalone, not tied to watch lists)
   const event1CorrelationId = `trace-seed-001`;
   const event2CorrelationId = `trace-seed-002`;
 
   const event1 = await prisma.event.create({
     data: {
       title: 'Suspicious Domain Registration',
-      description: 'New domain registered that closely resembles monitored brand',
+      description: 'New domain registered that closely resembles monitored brand: examp1e.com',
       source: 'domain_monitor',
       correlationId: event1CorrelationId,
       severity: Severity.HIGH,
       status: EventStatus.PROCESSED,
-      watchListId: brandWatchList.id,
       rawData: {
         domain: 'examp1e.com',
         registrar: 'GoDaddy',
         registrationDate: '2024-01-15T10:30:00Z',
         registrantCountry: 'US',
         nameservers: ['ns1.example.net', 'ns2.example.net'],
+        detectedSimilarity: 'example.com'
       },
       aiSummary: 'A domain closely resembling "example.com" was registered with character substitution (1 instead of l). This is a common typosquatting technique.',
       aiClassification: 'High severity due to visual similarity to monitored brand and potential for user confusion.',
@@ -127,18 +127,39 @@ async function main() {
   const event2 = await prisma.event.create({
     data: {
       title: 'Banking-related Domain Alert',
-      description: 'New domain contains banking-related keywords',
+      description: 'New domain contains banking-related keywords: secure-banking-portal.net',
       source: 'keyword_monitor',
       correlationId: event2CorrelationId,
       severity: Severity.MEDIUM,
       status: EventStatus.PENDING,
-      watchListId: domainWatchList.id,
       rawData: {
         domain: 'secure-banking-portal.net',
         registrar: 'Namecheap',
         registrationDate: '2024-01-16T14:22:00Z',
         registrantCountry: 'RU',
         nameservers: ['dns1.hosting.com', 'dns2.hosting.com'],
+        keywords: ['secure', 'banking', 'portal']
+      },
+    },
+  });
+
+  // Create a third event that won't match any watch terms (demonstrates standalone events)
+  const event3CorrelationId = `trace-seed-003`;
+  const event3 = await prisma.event.create({
+    data: {
+      title: 'Network Anomaly Detected',
+      description: 'Unusual traffic pattern detected from IP 192.168.1.100',
+      source: 'network_monitor',
+      correlationId: event3CorrelationId,
+      severity: Severity.LOW,
+      status: EventStatus.PENDING,
+      rawData: {
+        sourceIP: '192.168.1.100',
+        destinationPort: 443,
+        protocol: 'HTTPS',
+        packetCount: 1500,
+        bytesTransferred: 250000,
+        detectionTime: '2024-01-17T09:15:00Z'
       },
     },
   });
@@ -157,7 +178,7 @@ async function main() {
     },
   });
 
-  // Create term matches
+  // Create term matches with enhanced metadata
   const brandTerm = createdBrandTerms.find(t => t.term === 'example.com');
   const bankingTerm = createdDomainTerms.find(t => t.term === 'bank');
   const secureTerm = createdDomainTerms.find(t => t.term === 'secure');
@@ -167,7 +188,9 @@ async function main() {
       data: {
         eventId: event1.id,
         termId: brandTerm.id,
-        matchType: 'similarity',
+        matchType: 'domain_similarity',
+        confidence: 0.95,
+        context: 'examp1e.com vs example.com',
       },
     });
   }
@@ -177,7 +200,9 @@ async function main() {
       data: {
         eventId: event2.id,
         termId: bankingTerm.id,
-        matchType: 'keyword',
+        matchType: 'keyword_match',
+        confidence: 0.9,
+        context: 'secure-banking-portal.net',
       },
     });
   }
@@ -187,7 +212,9 @@ async function main() {
       data: {
         eventId: event2.id,
         termId: secureTerm.id,
-        matchType: 'keyword',
+        matchType: 'keyword_match',
+        confidence: 0.85,
+        context: 'secure-banking-portal.net',
       },
     });
   }
@@ -196,9 +223,10 @@ async function main() {
   console.log(`📊 Created:`);
   console.log(`   - ${2} watch lists`);
   console.log(`   - ${brandTermsData.length + domainTermsData.length} watch terms`);
-  console.log(`   - ${2} events`);
+  console.log(`   - ${3} events (1 matched by brand list, 1 matched by domain list, 1 unmatched)`);
   console.log(`   - ${1} AI processing log`);
   console.log(`   - ${3} term matches`);
+  console.log(`   - Events are now standalone and can be matched by multiple watch lists!`);
 }
 
 main()

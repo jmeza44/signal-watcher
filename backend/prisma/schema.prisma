@@ -17,7 +17,6 @@ model WatchList {
   
   // Relations
   terms       WatchTerm[]
-  events      Event[]
   
   @@map("watch_lists")
 }
@@ -59,25 +58,26 @@ model Event {
   aiRecommendation String?      // AI suggested next action
   aiProcessedAt   DateTime?     // When AI processing was completed
   
-  // Relations
-  watchListId     String
-  watchList       WatchList     @relation(fields: [watchListId], references: [id], onDelete: Cascade)
+  // Relations - Events are standalone, connected to WatchLists only through matches
   matchedTerms    EventTermMatch[]
   aiLogs          AIProcessingLog[]
   
   @@map("events")
-  @@index([watchListId])
   @@index([severity])
   @@index([status])
   @@index([createdAt])
   @@index([correlationId])
+  @@index([source])
 }
 
 model EventTermMatch {
-  id        String @id @default(cuid())
+  id        String   @id @default(cuid())
   eventId   String
   termId    String
-  matchType String // How the term was matched (exact, partial, regex, etc.)
+  matchType String   // How the term was matched (exact, partial, regex, etc.)
+  confidence Float?  // Confidence score of the match (0.0 - 1.0)
+  matchedAt DateTime @default(now()) // When the match was detected
+  context   String?  // Optional: specific text that matched
   
   // Relations
   event     Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
@@ -87,6 +87,7 @@ model EventTermMatch {
   @@unique([eventId, termId])
   @@index([eventId])
   @@index([termId])
+  @@index([matchedAt])
 }
 
 model AIProcessingLog {
