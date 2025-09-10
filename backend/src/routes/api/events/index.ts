@@ -12,71 +12,28 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
         offset = 0 
       } = request.query as any;
 
-      const whereClause: any = {};
-      if (severity) whereClause.severity = severity;
-      if (status) whereClause.status = status;
-
-      // If filtering by watchListId, we need to join through EventTermMatch
-      let eventsQuery: any = {
-        where: whereClause,
-        include: {
-          matchedTerms: {
-            include: {
-              term: {
-                include: {
-                  watchList: {
-                    select: { id: true, name: true }
-                  }
-                }
-              }
-            }
-          }
-        },
-        orderBy: { createdAt: 'desc' },
-        take: parseInt(limit as string),
-        skip: parseInt(offset as string)
-      };
-
-      // If filtering by watchListId, add the filter condition
-      if (watchListId) {
-        eventsQuery.where.matchedTerms = {
-          some: {
-            term: {
-              watchListId: watchListId
-            }
-          }
-        };
-      }
-
-      const events = await fastify.prisma.event.findMany(eventsQuery);
-
-      const totalCount = await fastify.prisma.event.count({
-        where: watchListId ? {
-          ...whereClause,
-          matchedTerms: {
-            some: {
-              term: {
-                watchListId: watchListId
-              }
-            }
-          }
-        } : whereClause
+      const result = await fastify.services.event.getEvents({
+        watchListId,
+        severity,
+        status,
+        limit: parseInt(limit as string),
+        offset: parseInt(offset as string)
       });
 
       request.log.info({ 
         correlationId: request.correlationId,
-        count: events.length,
-        totalCount 
+        count: result.events.length,
+        totalCount: result.total 
       }, 'Retrieved events');
 
       return {
         success: true,
-        data: events,
+        data: result.events,
         pagination: {
-          total: totalCount,
+          total: result.total,
           limit: parseInt(limit as string),
           offset: parseInt(offset as string),
-          hasMore: (parseInt(offset as string) + events.length) < totalCount
+          hasMore: (parseInt(offset as string) + result.events.length) < result.total
         }
       };
     } catch (error) {
@@ -98,22 +55,7 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
     try {
       const { id } = request.params as { id: string };
 
-      const event = await fastify.prisma.event.findUnique({
-        where: { id },
-        include: {
-          matchedTerms: {
-            include: {
-              term: {
-                include: {
-                  watchList: {
-                    select: { id: true, name: true }
-                  }
-                }
-              }
-            }
-          }
-        }
-      });
+      const event = await fastify.services.event.getEventWithMatches(id);
 
       if (!event) {
         reply.code(404);

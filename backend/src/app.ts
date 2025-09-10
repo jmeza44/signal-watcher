@@ -8,7 +8,7 @@ import prismaPlugin from "./db/prisma";
 import servicesPlugin from "./services";
 import errorHandlerPlugin from "./plugins/error-handler";
 import responseHelperPlugin from "./plugins/response-helper";
-import eventsGeneration from './background-tasks/events-generation';
+import { createEventGenerationTask } from './background-tasks/events-generation';
 
 // Pass --options via CLI arguments in command to enable these options.
 export const options = {};
@@ -46,15 +46,22 @@ const app: FastifyPluginAsync = async (fastify: FastifyInstance, opts): Promise<
     // Use default indexPattern behavior - only load index files when present
     // This allows for both individual route files AND barrel files
     matchFilter: (path: string) => {
-      console.log('🔍 AutoLoad checking file:', path);
+      fastify.log.debug({ filePath: path }, 'AutoLoad checking file');
       return true;
     }
   });
 
   // 9. Register background tasks that depend on fully initialized services
   fastify.ready().then(() => {
+    // Create event generation job with injected services and logger
+    const eventGenerationJob = createEventGenerationTask(
+      fastify.services.eventGeneration,
+      fastify.services.event,
+      fastify.log
+    );
+    
     // `scheduler` is added by the fastify-schedule plugin
-    fastify.scheduler.addSimpleIntervalJob(eventsGeneration);
+    fastify.scheduler.addSimpleIntervalJob(eventGenerationJob);
   });
 };
 
