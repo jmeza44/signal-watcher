@@ -17,7 +17,7 @@ const app: FastifyPluginAsync = async (fastify: FastifyInstance, opts): Promise<
   await fastify.register(fastifyCors, {
     origin: process.env.CORS_ORIGIN?.split(',') || ['http://localhost:3000'],
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    allowedHeaders: ['Content-Type'],
     credentials: process.env.CORS_CREDENTIALS === 'true'
   });
   

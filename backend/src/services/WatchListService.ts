@@ -134,19 +134,47 @@ export class WatchListService {
       return null;
     }
 
-    const updated = await this.prisma.watchList.update({
-      where: { id },
-      data: {
-        name: data.name,
-        description: data.description,
-        isActive: data.isActive,
-        // Note: For simplicity, not handling term updates here
-        // In a real application, you'd want to handle term CRUD operations separately
-      },
-      include: {
-        terms: true
+    // Use a transaction to update watch list and handle terms
+    const updated = await this.prisma.$transaction(async (tx) => {
+      // Update the watch list basic properties
+      const updatedWatchList = await tx.watchList.update({
+        where: { id },
+        data: {
+          name: data.name,
+          description: data.description,
+          isActive: data.isActive,
+        }
+      });
+
+      // Handle terms update if provided
+      if (data.terms !== undefined) {
+        // Delete all existing terms for this watch list
+        await tx.watchTerm.deleteMany({
+          where: { watchListId: id }
+        });
+
+        // Create new terms if any provided
+        if (data.terms.length > 0) {
+          await tx.watchTerm.createMany({
+            data: data.terms.map(term => ({
+              term: term.term,
+              termType: term.termType ?? TermType.KEYWORD,
+              watchListId: id
+            }))
+          });
+        }
       }
+
+      // Return the updated watch list with terms
+      return await tx.watchList.findUnique({
+        where: { id },
+        include: { terms: true }
+      });
     });
+
+    if (!updated) {
+      return null;
+    }
 
     // Count matched events for this watch list
     const matchedEvents = await this.prisma.event.findMany({
