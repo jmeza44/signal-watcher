@@ -2,6 +2,7 @@ import path from "node:path";
 import AutoLoad from "@fastify/autoload";
 import fastifySchedule from '@fastify/schedule';
 import fastifyWebsocket from '@fastify/websocket';
+import fastifyCors from '@fastify/cors';
 import { FastifyInstance, FastifyPluginAsync } from "fastify";
 
 // Import core plugins explicitly for proper loading order
@@ -13,6 +14,13 @@ export const options = {};
 
 const app: FastifyPluginAsync = async (fastify: FastifyInstance, opts): Promise<void> => {
   // 1. Register ecosystem plugins (helmet, cors, jwt, etc.)
+  await fastify.register(fastifyCors, {
+    origin: process.env.CORS_ORIGIN?.split(',') || ['http://localhost:3000'],
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    credentials: process.env.CORS_CREDENTIALS === 'true'
+  });
+  
   fastify.register(fastifySchedule);
   fastify.register(fastifyWebsocket);
 
