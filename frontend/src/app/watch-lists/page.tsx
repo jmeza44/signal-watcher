@@ -3,57 +3,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Plus, Search, Filter } from "lucide-react"
+import { apiClient } from "@/lib/api-client"
+import type { WatchList } from "@/types/api"
 
-interface WatchList {
-  id: string
-  name: string
-  description: string
-  status: "ACTIVE" | "INACTIVE"
-  termCount: number
-  eventCount: number
-  lastMatch: string
-}
+export default async function WatchListsPage() {
+  let watchLists: WatchList[] = []
+  let error: string | null = null
 
-const mockWatchLists: WatchList[] = [
-  {
-    id: "1",
-    name: "Security Threats",
-    description: "Monitor for potential security threats and suspicious activities",
-    status: "ACTIVE",
-    termCount: 15,
-    eventCount: 42,
-    lastMatch: "2 hours ago"
-  },
-  {
-    id: "2",
-    name: "Brand Monitoring",
-    description: "Track mentions of company brand across various platforms",
-    status: "ACTIVE",
-    termCount: 8,
-    eventCount: 128,
-    lastMatch: "15 minutes ago"
-  },
-  {
-    id: "3",
-    name: "Data Breach Alerts",
-    description: "Monitor for company data in known breach databases",
-    status: "ACTIVE",
-    termCount: 23,
-    eventCount: 7,
-    lastMatch: "1 day ago"
-  },
-  {
-    id: "4",
-    name: "Competitor Analysis",
-    description: "Track competitor activities and announcements",
-    status: "INACTIVE",
-    termCount: 12,
-    eventCount: 0,
-    lastMatch: "Never"
+  try {
+    const response = await apiClient.getWatchLists()
+    watchLists = response.data
+  } catch (err) {
+    error = err instanceof Error ? err.message : 'Failed to fetch watch lists'
+    console.error('Error fetching watch lists:', err)
   }
-]
 
-export default function WatchListsPage() {
   return (
     <AppLayout title="Watch Lists">
       <div className="space-y-6">
@@ -75,38 +39,60 @@ export default function WatchListsPage() {
           </Button>
         </div>
 
+        {/* Error State */}
+        {error && (
+          <Card className="border-red-200 bg-red-50">
+            <CardContent className="pt-6">
+              <p className="text-red-700">Error loading watch lists: {error}</p>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Empty State */}
+        {!error && watchLists.length === 0 && (
+          <Card>
+            <CardContent className="pt-6 text-center">
+              <p className="text-muted-foreground">No watch lists found. Create one to get started.</p>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Watch Lists Grid */}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {mockWatchLists.map((watchList) => (
-            <Card key={watchList.id} className="cursor-pointer hover:shadow-md transition-shadow">
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-lg">{watchList.name}</CardTitle>
-                  <Badge variant={watchList.status === "ACTIVE" ? "default" : "secondary"}>
-                    {watchList.status}
-                  </Badge>
-                </div>
-                <CardDescription>{watchList.description}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-3 gap-4 text-center">
-                  <div>
-                    <div className="text-2xl font-bold">{watchList.termCount}</div>
-                    <div className="text-xs text-muted-foreground">Terms</div>
+        {!error && watchLists.length > 0 && (
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {watchLists.map((watchList) => (
+              <Card key={watchList.id} className="cursor-pointer hover:shadow-md transition-shadow">
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-lg">{watchList.name}</CardTitle>
+                    <Badge variant={watchList.isActive ? "default" : "secondary"}>
+                      {watchList.isActive ? "ACTIVE" : "INACTIVE"}
+                    </Badge>
                   </div>
-                  <div>
-                    <div className="text-2xl font-bold">{watchList.eventCount}</div>
-                    <div className="text-xs text-muted-foreground">Events</div>
+                  <CardDescription>{watchList.description || "No description"}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-3 gap-4 text-center">
+                    <div>
+                      <div className="text-2xl font-bold">{watchList.terms?.length || 0}</div>
+                      <div className="text-xs text-muted-foreground">Terms</div>
+                    </div>
+                    <div>
+                      <div className="text-2xl font-bold">{watchList._count?.matchedEvents || 0}</div>
+                      <div className="text-xs text-muted-foreground">Events</div>
+                    </div>
+                    <div>
+                      <div className="text-sm font-medium">
+                        {new Date(watchList.updatedAt).toLocaleDateString()}
+                      </div>
+                      <div className="text-xs text-muted-foreground">Last Updated</div>
+                    </div>
                   </div>
-                  <div>
-                    <div className="text-sm font-medium">{watchList.lastMatch}</div>
-                    <div className="text-xs text-muted-foreground">Last Match</div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
       </div>
     </AppLayout>
   )

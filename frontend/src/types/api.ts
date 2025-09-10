@@ -5,12 +5,26 @@ export interface ApiResponse<T> {
 }
 
 // Watch List types
+export interface WatchTerm {
+  id: string;
+  term: string;
+  termType: string;
+  watchListId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface WatchList {
   id: string;
   name: string;
   description?: string;
+  isActive: boolean;
   createdAt: string;
   updatedAt: string;
+  terms: WatchTerm[];
+  _count?: {
+    matchedEvents: number;
+  };
 }
 
 export interface CreateWatchListRequest {
@@ -19,14 +33,6 @@ export interface CreateWatchListRequest {
 }
 
 // Watch Term types
-export interface WatchTerm {
-  id: string;
-  term: string;
-  watchListId: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
 export interface CreateWatchTermRequest {
   term: string;
   watchListId: string;
