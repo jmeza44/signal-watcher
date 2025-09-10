@@ -121,7 +121,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
 
         {/* Events List */}
         {!error && events.length > 0 && (
-          <div className="flex-auto space-y-4 overflow-y-auto px-4">
+          <div className="flex-auto space-y-4 overflow-y-auto pr-4">
             {events.map((event) => (
               <Card key={event.id} className="cursor-pointer hover:shadow-md transition-shadow">
                 <CardHeader>
