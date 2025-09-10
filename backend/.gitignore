@@ -61,4 +61,4 @@ profile*
 *flamegraph*
 
 # prisma
-src/generated/prisma
+# (Note: @prisma/client is now generated to node_modules)

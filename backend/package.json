@@ -9,6 +9,7 @@
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
+    "postinstall": "prisma generate",
     "test": "npm run build && node --test dist/**/*.test.js",
     "test:watch": "npm run build && node --watch --test dist/**/*.test.js",
     "lint": "eslint src/**/*.ts",
@@ -26,7 +27,6 @@
   "license": "ISC",
   "dependencies": {
     "@fastify/autoload": "^6.0.0",
-    "@fastify/sensible": "^6.0.0",
     "@prisma/client": "^6.15.0",
     "fastify": "^5.0.0",
     "fastify-cli": "^7.4.0",

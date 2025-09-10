@@ -49,6 +49,8 @@ src/
 npm install
 ```
 
+> **Note**: The Prisma client is automatically generated during installation via the `postinstall` script.
+
 2. Set up environment variables:
 
 ```bash
@@ -59,15 +61,14 @@ cp .env.example .env
 3. Set up the database:
 
 ```bash
-npx prisma generate
-npx prisma migrate dev --name init
+npm run db:migrate
 npm run db:seed
 ```
 
 ### Database Commands
 
 ```bash
-# Generate Prisma client
+# Generate Prisma client (should run automatically after npm install)
 npm run db:generate
 
 # Create and apply migrations
@@ -151,8 +152,8 @@ npm run db:reset
 For a complete database setup from scratch:
 
 ```bash
-# 1. Generate Prisma client
-npm run db:generate
+# 1. Install dependencies (Prisma client generates automatically)
+npm install
 
 # 2. Create and apply database migrations
 npm run db:migrate

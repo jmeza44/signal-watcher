@@ -1,4 +1,4 @@
-import { PrismaClient, WatchList, WatchTerm, TermType } from '../generated/prisma';
+import { PrismaClient, WatchList, WatchTerm, TermType } from '@prisma/client';
 
 export interface CreateWatchListRequest {
   name: string;

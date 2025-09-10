@@ -1,4 +1,4 @@
-import { PrismaClient, TermType, Severity, EventStatus, WatchTerm } from '../src/generated/prisma';
+import { PrismaClient, TermType, Severity, EventStatus, WatchTerm } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
