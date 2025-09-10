@@ -1,23 +1,76 @@
 import { FastifyInstance, FastifyPluginAsync } from 'fastify';
+import { ValidationError, NotFoundError, DatabaseError } from '../../../plugins/error-handler';
+
+const getEventsSchema = {
+  querystring: {
+    type: "object",
+    properties: {
+      watchListId: { type: "string" },
+      severity: {
+        type: "string",
+        enum: ["LOW", "MEDIUM", "HIGH", "CRITICAL"] // Based on Severity enum in schema.prisma
+      },
+      status: {
+        type: "string",
+        enum: ["OPEN", "IN_PROGRESS", "RESOLVED", "FALSE_POSITIVE"] // Based on EventStatus enum in schema.prisma
+      },
+      limit: { 
+        type: "string",
+        pattern: "^[0-9]+$" // Only numbers
+      },
+      offset: { 
+        type: "string",
+        pattern: "^[0-9]+$" // Only numbers
+      }
+    },
+    additionalProperties: false
+  }
+};
+
+const eventParamsSchema = {
+  params: {
+    type: "object",
+    properties: {
+      id: { 
+        type: "string",
+        minLength: 1
+      }
+    },
+    required: ["id"],
+    additionalProperties: false
+  }
+};
 
 const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
   // GET /api/events - List events
-  fastify.get('/', async (request, reply) => {
-    try {
-      const { 
-        watchListId, 
-        severity, 
-        status, 
-        limit = 50,
-        offset = 0 
-      } = request.query as any;
+  fastify.get('/', { schema: getEventsSchema }, async (request, reply) => {
+    const { 
+      watchListId, 
+      severity, 
+      status, 
+      limit = 50,
+      offset = 0 
+    } = request.query as any;
 
+    // Validate numeric parameters
+    const parsedLimit = parseInt(limit as string);
+    const parsedOffset = parseInt(offset as string);
+
+    if (isNaN(parsedLimit) || parsedLimit < 1 || parsedLimit > 1000) {
+      throw new ValidationError('Limit must be a number between 1 and 1000');
+    }
+
+    if (isNaN(parsedOffset) || parsedOffset < 0) {
+      throw new ValidationError('Offset must be a non-negative number');
+    }
+
+    try {
       const result = await fastify.services.event.getEvents({
         watchListId,
         severity,
         status,
-        limit: parseInt(limit as string),
-        offset: parseInt(offset as string)
+        limit: parsedLimit,
+        offset: parsedOffset
       });
 
       request.log.info({ 
@@ -26,46 +79,30 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
         totalCount: result.total 
       }, 'Retrieved events');
 
-      return {
-        success: true,
+      return reply.paginated({
         data: result.events,
         pagination: {
+          page: Math.floor(parsedOffset / parsedLimit) + 1,
+          limit: parsedLimit,
           total: result.total,
-          limit: parseInt(limit as string),
-          offset: parseInt(offset as string),
-          hasMore: (parseInt(offset as string) + result.events.length) < result.total
+          totalPages: Math.ceil(result.total / parsedLimit)
         }
-      };
+      });
     } catch (error) {
       request.log.error({ error, correlationId: request.correlationId }, 'Failed to retrieve events');
-
-      reply.code(500);
-      return {
-        success: false,
-        error: {
-          type: 'DATABASE_ERROR',
-          message: 'Failed to retrieve events'
-        }
-      };
+      throw new DatabaseError('Failed to retrieve events');
     }
   });
 
   // GET /api/events/:id - Get specific event
-  fastify.get('/:id', async (request, reply) => {
-    try {
-      const { id } = request.params as { id: string };
+  fastify.get('/:id', { schema: eventParamsSchema }, async (request, reply) => {
+    const { id } = request.params as { id: string };
 
+    try {
       const event = await fastify.services.event.getEventWithMatches(id);
 
       if (!event) {
-        reply.code(404);
-        return {
-          success: false,
-          error: {
-            type: 'NOT_FOUND',
-            message: 'Event not found'
-          }
-        };
+        throw new NotFoundError('Event');
       }
 
       request.log.info({ 
@@ -73,21 +110,16 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
         correlationId: request.correlationId 
       }, 'Retrieved event details');
 
-      return {
-        success: true,
+      return reply.success({
         data: event
-      };
+      });
     } catch (error) {
+      if (error instanceof NotFoundError) {
+        throw error;
+      }
+      
       request.log.error({ error, correlationId: request.correlationId }, 'Failed to retrieve event');
-
-      reply.code(500);
-      return {
-        success: false,
-        error: {
-          type: 'DATABASE_ERROR',
-          message: 'Failed to retrieve event'
-        }
-      };
+      throw new DatabaseError('Failed to retrieve event');
     }
   });
 
@@ -101,23 +133,10 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
         correlationId: request.correlationId 
       }, 'Manually generated event');
 
-      reply.code(201);
-      return {
-        success: true,
-        data: event,
-        message: 'Event generated successfully'
-      };
+      return reply.created(event, 'Event generated successfully');
     } catch (error) {
       request.log.error({ error, correlationId: request.correlationId }, 'Failed to generate event');
-
-      reply.code(500);
-      return {
-        success: false,
-        error: {
-          type: 'GENERATION_ERROR',
-          message: 'Failed to generate event'
-        }
-      };
+      throw new DatabaseError('Failed to generate event');
     }
   });
 
@@ -130,21 +149,12 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
         correlationId: request.correlationId 
       }, 'Retrieved event generation statistics');
 
-      return {
-        success: true,
+      return reply.success({
         data: stats
-      };
+      });
     } catch (error) {
       request.log.error({ error, correlationId: request.correlationId }, 'Failed to retrieve generation stats');
-
-      reply.code(500);
-      return {
-        success: false,
-        error: {
-          type: 'DATABASE_ERROR',
-          message: 'Failed to retrieve generation statistics'
-        }
-      };
+      throw new DatabaseError('Failed to retrieve generation statistics');
     }
   });
 };

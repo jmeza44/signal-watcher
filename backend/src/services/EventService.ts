@@ -1,5 +1,9 @@
 import { PrismaClient, Event } from '@prisma/client';
 
+export interface EventSummary extends Event {
+  matchCount: number;
+}
+
 export interface EventWithMatches extends Event {
   matchedTerms: Array<{
     matchType: string;
@@ -51,7 +55,7 @@ export class EventService {
     limit?: number;
     offset?: number;
   } = {}): Promise<{
-    events: EventWithMatches[];
+    events: EventSummary[];
     total: number;
   }> {
     const { watchListId, severity, status, limit = 50, offset = 0 } = options;
@@ -75,16 +79,8 @@ export class EventService {
       this.prisma.event.findMany({
         where: whereClause,
         include: {
-          matchedTerms: {
-            include: {
-              term: {
-                include: {
-                  watchList: {
-                    select: { id: true, name: true }
-                  }
-                }
-              }
-            }
+          _count: {
+            select: { matchedTerms: true }
           }
         },
         orderBy: { createdAt: 'desc' },
@@ -96,7 +92,14 @@ export class EventService {
       })
     ]);
 
-    return { events, total };
+    // Transform events to include matchCount
+    const eventsWithMatchCount: EventSummary[] = events.map(event => ({
+      ...event,
+      matchCount: event._count.matchedTerms,
+      _count: undefined // Remove the _count field from the response
+    })).map(({ _count, ...event }) => event as EventSummary);
+
+    return { events: eventsWithMatchCount, total };
   }
 
   /**
