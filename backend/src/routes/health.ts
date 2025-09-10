@@ -1,21 +1,30 @@
-import { FastifyInstance, FastifyPluginAsync } from "fastify";
+import { FastifyInstance, FastifyPluginAsync } from 'fastify';
 
-const healthRoute: FastifyPluginAsync = async (fastify: FastifyInstance) => {
-  fastify.get("/health", async function (_request, reply) {
+const healthRoute: FastifyPluginAsync = async (fastify: FastifyInstance, opts) => {
+  fastify.get('/health', async function (request, reply) {
+    // Health check including database connectivity
     try {
+      // Test database connection
+      await fastify.prisma.$queryRaw`SELECT 1`;
+
       return {
-        status: "healthy",
+        status: 'healthy',
         checks: {
-          server: "ok",
-          timestamp: new Date().toISOString(),
-        },
+          server: 'ok',
+          database: 'connected',
+          timestamp: new Date().toISOString()
+        }
       };
     } catch (error) {
       reply.code(503);
       return {
-        status: "unhealthy",
-        error: "Health check failed",
-        timestamp: new Date().toISOString(),
+        status: 'unhealthy',
+        checks: {
+          server: 'ok',
+          database: 'disconnected'
+        },
+        error: 'Health check failed',
+        timestamp: new Date().toISOString()
       };
     }
   });
