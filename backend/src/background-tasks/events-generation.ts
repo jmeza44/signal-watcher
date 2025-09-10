@@ -58,7 +58,7 @@ export const createEventGenerationTask = (
           logger.info({
             task: 'event-generation',
             eventId: event.id,
-            message: 'Event created but no watch list terms matched - demonstrating standalone event capability'
+            message: 'Event created but no watch list terms matched'
           }, 'Event created with no term matches');
         }
       } catch (error) {
@@ -80,7 +80,7 @@ export const createEventGenerationTask = (
 
   return new SimpleIntervalJob(
     { 
-      seconds: 10, // Generate event every minute
+      minutes: 1, // Generate event every minute
       runImmediately: false // Don't run immediately on startup
     },
     eventGenerationTask
