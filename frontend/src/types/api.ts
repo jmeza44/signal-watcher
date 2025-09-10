@@ -53,14 +53,27 @@ export interface Event {
   id: string;
   title: string;
   description?: string;
+  source: string;
+  rawData?: {
+    domain?: string;
+    registrar?: string;
+    generatedAt?: string;
+    nameservers?: string;
+    templateUsed?: string;
+    registrationDate?: string;
+    simulationGenerated?: boolean;
+    [key: string]: unknown; // Allow for other dynamic properties
+  };
   severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
   status: 'PENDING' | 'PROCESSING' | 'PROCESSED' | 'REVIEWED' | 'ARCHIVED';
-  source: string;
   correlationId: string;
-  timestamp: string;
   createdAt: string;
   updatedAt: string;
-  processed: boolean;
+  aiSummary?: string | null;
+  aiClassification?: string | null;
+  aiRecommendation?: string | null;
+  aiProcessedAt?: string | null;
+  matchCount: number;
   matchedTerms?: Array<{
     id: string;
     matchType: string;

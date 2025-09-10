@@ -151,7 +151,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
                         <span><strong>ID:</strong> {event.correlationId.slice(0, 8)}...</span>
                       )}
                     </div>
-                    <span>{event.timestamp.toLocaleString()}</span>
+                    <span>{event.createdAt.toLocaleString()}</span>
                   </div>
                   
                   {/* Show matched watch lists */}
