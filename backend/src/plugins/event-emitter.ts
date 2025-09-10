@@ -7,9 +7,11 @@ export interface NewEventPayload {
   eventId: string;
   title: string;
   severity: string;
+  status: string;
   source: string;
   correlationId: string;
   matchCount: number;
+  watchListIds: string[]; // IDs of watch lists that have terms matching this event
 }
 
 // Event types

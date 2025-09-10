@@ -43,49 +43,88 @@ const eventParamsSchema = {
 };
 
 const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
-  // Store active WebSocket connections
-  const activeConnections = new Set<any>();
+  // Store active WebSocket connections with their filter preferences
+  const activeConnections = new Map<any, {
+    socket: any;
+    clientId: string;
+    filters: {
+      watchListId?: string;
+      severity?: string;
+      status?: string;
+    };
+  }>();
 
-  // WebSocket endpoint for real-time event updates
+  // WebSocket endpoint for real-time event updates with filtering support
+  // Clients can send { type: 'set_filters', filters: { severity: 'HIGH', watchListId: 'abc123', status: 'OPEN' } }
   fastify.get("/updates", { websocket: true }, (socket, req) => {
     const clientId = `client_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
     
     req.log.info({ clientId }, "WebSocket client connected for real-time event updates");
     
-    // Add to active connections
-    activeConnections.add(socket);
+    // Add to active connections with default filters (no filtering)
+    activeConnections.set(socket, {
+      socket,
+      clientId,
+      filters: {}
+    });
 
     // Send welcome message
     socket.send(JSON.stringify({
       type: 'welcome',
       message: 'Connected to real-time event updates',
       clientId,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
+      supportedFilters: ['watchListId', 'severity', 'status']
     }));
 
     // Listen for new events from the event emitter
     const handleNewEvent = (eventPayload: NewEventPayload) => {
-      if (socket.readyState === socket.OPEN) {
-        const message = {
-          type: 'new_event',
-          data: {
-            eventId: eventPayload.eventId,
-            title: eventPayload.title,
-            severity: eventPayload.severity,
-            source: eventPayload.source,
-            correlationId: eventPayload.correlationId,
-            matchCount: eventPayload.matchCount,
-            timestamp: new Date().toISOString()
+      // Check each connection and apply their filters
+      for (const [connectionSocket, connectionData] of activeConnections) {
+        if (connectionSocket.readyState === connectionSocket.OPEN) {
+          const { filters } = connectionData;
+          
+          // Apply filters - only send event if it matches client's filters
+          let shouldSend = true;
+          
+          if (filters.severity && eventPayload.severity !== filters.severity) {
+            shouldSend = false;
           }
-        };
+          
+          if (filters.status && eventPayload.status !== filters.status) {
+            shouldSend = false;
+          }
+          
+          if (filters.watchListId && !eventPayload.watchListIds.includes(filters.watchListId)) {
+            shouldSend = false;
+          }
+          
+          if (shouldSend) {
+            const message = {
+              type: 'new_event',
+              data: {
+                eventId: eventPayload.eventId,
+                title: eventPayload.title,
+                severity: eventPayload.severity,
+                status: eventPayload.status,
+                source: eventPayload.source,
+                correlationId: eventPayload.correlationId,
+                matchCount: eventPayload.matchCount,
+                watchListIds: eventPayload.watchListIds,
+                timestamp: new Date().toISOString()
+              }
+            };
 
-        socket.send(JSON.stringify(message));
-        
-        req.log.info({ 
-          clientId, 
-          eventId: eventPayload.eventId,
-          correlationId: eventPayload.correlationId 
-        }, 'Sent new event notification to WebSocket client');
+            connectionSocket.send(JSON.stringify(message));
+            
+            req.log.info({ 
+              clientId: connectionData.clientId, 
+              eventId: eventPayload.eventId,
+              correlationId: eventPayload.correlationId,
+              appliedFilters: filters
+            }, 'Sent filtered event notification to WebSocket client');
+          }
+        }
       }
     };
 
@@ -104,6 +143,42 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
             type: 'pong',
             timestamp: new Date().toISOString()
           }));
+        }
+        
+        // Handle filter updates
+        if (message.type === 'set_filters') {
+          const connectionData = activeConnections.get(socket);
+          if (connectionData) {
+            // Validate and update filters
+            const validFilters: any = {};
+            
+            if (message.filters.watchListId && typeof message.filters.watchListId === 'string') {
+              validFilters.watchListId = message.filters.watchListId;
+            }
+            
+            if (message.filters.severity && ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'].includes(message.filters.severity)) {
+              validFilters.severity = message.filters.severity;
+            }
+            
+            if (message.filters.status && ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'FALSE_POSITIVE'].includes(message.filters.status)) {
+              validFilters.status = message.filters.status;
+            }
+            
+            connectionData.filters = validFilters;
+            activeConnections.set(socket, connectionData);
+            
+            // Send confirmation
+            socket.send(JSON.stringify({
+              type: 'filters_updated',
+              filters: validFilters,
+              timestamp: new Date().toISOString()
+            }));
+            
+            req.log.info({ 
+              clientId, 
+              filters: validFilters 
+            }, 'Updated WebSocket client filters');
+          }
         }
       } catch (error) {
         req.log.warn({ clientId, error }, "Failed to parse WebSocket message");
@@ -129,6 +204,9 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
   fastify.get('/stats/websocket', async (request, reply) => {
     const stats = {
       activeConnections: activeConnections.size,
+      connectionsWithFilters: Array.from(activeConnections.values()).filter(conn => 
+        Object.keys(conn.filters).length > 0
+      ).length,
       timestamp: new Date().toISOString()
     };
 
@@ -232,14 +310,21 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
       const eventWithMatches = await fastify.services.event.getEventWithMatches(event.id);
       const matchCount = eventWithMatches?.matchedTerms.length || 0;
 
+      // Get unique watch list IDs from matched terms
+      const watchListIds = [...new Set(
+        eventWithMatches?.matchedTerms.map(match => match.term.watchList.id) || []
+      )];
+
       // Emit the new event for WebSocket clients
       const eventPayload: NewEventPayload = {
         eventId: event.id,
         title: event.title,
         severity: event.severity,
+        status: event.status,
         source: event.source,
         correlationId: event.correlationId,
-        matchCount
+        matchCount,
+        watchListIds
       };
 
       fastify.eventEmitter.emit(EVENT_TYPES.NEW_EVENT_GENERATED, eventPayload);
@@ -247,7 +332,8 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
       request.log.info({
         eventId: event.id,
         correlationId: request.correlationId,
-        matchCount
+        matchCount,
+        watchListIds
       }, 'Manually generated event');
 
       return reply.created(event, 'Event generated successfully');

@@ -66,14 +66,21 @@ export const createEventGenerationTask = (
           }, 'Event created with no term matches');
         }
 
+        // Get unique watch list IDs from matched terms
+        const watchListIds = [...new Set(
+          eventWithMatches?.matchedTerms.map(match => match.term.watchList.id) || []
+        )];
+
         // Emit the new event for WebSocket clients
         const eventPayload: NewEventPayload = {
           eventId: event.id,
           title: event.title,
           severity: event.severity,
+          status: event.status,
           source: event.source,
           correlationId: event.correlationId,
-          matchCount: matchInfo.length
+          matchCount: matchInfo.length,
+          watchListIds
         };
 
         eventEmitter.emit(EVENT_TYPES.NEW_EVENT_GENERATED, eventPayload);
