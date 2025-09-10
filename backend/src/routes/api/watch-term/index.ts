@@ -1,11 +1,98 @@
 import { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import { CreateWatchTermRequest } from '../../../services/WatchTermService';
 
+const createWatchTermSchema = {
+  params: {
+    type: "object",
+    properties: {
+      watchListId: {
+        type: "string",
+        minLength: 1
+      }
+    },
+    required: ["watchListId"],
+    additionalProperties: false
+  },
+  body: {
+    type: "object",
+    properties: {
+      term: { 
+        type: "string",
+        minLength: 1
+      },
+      termType: {
+        type: "string",
+        enum: ["KEYWORD", "DOMAIN", "EMAIL", "BRAND", "REGEX"]
+      },
+      isActive: { type: "boolean" }
+    },
+    required: ["term"],
+    additionalProperties: false
+  }
+};
+
+const watchTermParamsSchema = {
+  params: {
+    type: "object",
+    properties: {
+      id: {
+        type: "string",
+        minLength: 1
+      }
+    },
+    required: ["id"],
+    additionalProperties: false
+  }
+};
+
+const watchListQuerySchema = {
+  querystring: {
+    type: "object",
+    properties: {
+      watchListId: {
+        type: "string",
+        minLength: 1
+      }
+    },
+    required: ["watchListId"],
+    additionalProperties: false
+  }
+};
+
+const updateWatchTermSchema = {
+  params: {
+    type: "object",
+    properties: {
+      id: {
+        type: "string",
+        minLength: 1
+      }
+    },
+    required: ["id"],
+    additionalProperties: false
+  },
+  body: {
+    type: "object",
+    properties: {
+      term: { 
+        type: "string",
+        minLength: 1
+      },
+      termType: {
+        type: "string",
+        enum: ["KEYWORD", "DOMAIN", "EMAIL", "BRAND", "REGEX"]
+      },
+      isActive: { type: "boolean" }
+    },
+    additionalProperties: false
+  }
+};
+
 const watchTermApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
-  // GET /api/watch-lists/:watchListId/terms - Get all terms for a watch list
-  fastify.get('/', async (request, reply) => {
+  // GET /api/watch-term?watchListId=xxx - Get all terms for a watch list
+  fastify.get('/', { schema: watchListQuerySchema }, async (request, reply) => {
     try {
-      const { watchListId } = request.params as { watchListId: string };
+      const { watchListId } = request.query as { watchListId: string };
       const terms = await fastify.services.watchTerm.getTermsByWatchListId(watchListId);
 
       request.log.info({ 
@@ -36,7 +123,7 @@ const watchTermApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) 
   });
 
   // GET /api/watch-lists/:watchListId/terms/:id - Get specific term
-  fastify.get('/:id', async (request, reply) => {
+  fastify.get('/:id', { schema: watchTermParamsSchema }, async (request, reply) => {
     try {
       const { id } = request.params as { id: string };
       const term = await fastify.services.watchTerm.getWatchTermById(id);
@@ -78,24 +165,13 @@ const watchTermApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) 
     }
   });
 
-  // POST /api/watch-lists/:watchListId/terms - Create new term
-  fastify.post('/', async (request, reply) => {
+  // POST /api/watch-term?watchListId=xxx - Create new term
+  fastify.post('/:watchListId', { schema: createWatchTermSchema }, async (request, reply) => {
     try {
       const { watchListId } = request.params as { watchListId: string };
       const termData = request.body as Omit<CreateWatchTermRequest, 'watchListId'>;
       
-      // Basic validation
-      if (!termData.term || termData.term.trim().length === 0) {
-        reply.code(400);
-        return {
-          success: false,
-          error: {
-            type: 'VALIDATION_ERROR',
-            message: 'Term value is required'
-          }
-        };
-      }
-
+      // Basic validation (schema already validates required fields)
       const createRequest: CreateWatchTermRequest = {
         ...termData,
         term: termData.term.trim(),
@@ -134,23 +210,12 @@ const watchTermApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) 
   });
 
   // PUT /api/watch-lists/:watchListId/terms/:id - Update term
-  fastify.put('/:id', async (request, reply) => {
+  fastify.put('/:id', { schema: updateWatchTermSchema }, async (request, reply) => {
     try {
       const { id } = request.params as { id: string };
       const updateData = request.body as Partial<CreateWatchTermRequest>;
 
-      // Basic validation
-      if (updateData.term !== undefined && (!updateData.term || updateData.term.trim().length === 0)) {
-        reply.code(400);
-        return {
-          success: false,
-          error: {
-            type: 'VALIDATION_ERROR',
-            message: 'Term value cannot be empty'
-          }
-        };
-      }
-
+      // Trim term if provided (schema already validates format)
       if (updateData.term) {
         updateData.term = updateData.term.trim();
       }
@@ -196,7 +261,7 @@ const watchTermApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) 
   });
 
   // DELETE /api/watch-lists/:watchListId/terms/:id - Delete term
-  fastify.delete('/:id', async (request, reply) => {
+  fastify.delete('/:id', { schema: watchTermParamsSchema }, async (request, reply) => {
     try {
       const { id } = request.params as { id: string };
       const deleted = await fastify.services.watchTerm.deleteWatchTerm(id);
