@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Combobox, ComboboxOption } from '@/components/ui/combobox'
 import { Plus, Trash2, ArrowLeft, Save, Loader2 } from 'lucide-react'
 import { apiClient } from '@/lib/api-client'
@@ -169,14 +170,12 @@ export function WatchListForm({ initialData, mode }: WatchListFormProps) {
             </div>
 
             <div className="flex items-center gap-2">
-              <input
-                type="checkbox"
+              <Checkbox
                 id="isActive"
                 checked={formData.isActive}
-                onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
-                className="h-4 w-4"
+                onCheckedChange={(checked) => setFormData({ ...formData, isActive: checked === true })}
               />
-              <label htmlFor="isActive" className="text-sm font-medium">
+              <label htmlFor="isActive" className="text-sm font-medium cursor-pointer">
                 Active
               </label>
               <Badge variant={formData.isActive ? "default" : "secondary"}>
