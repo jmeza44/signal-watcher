@@ -1,4 +1,4 @@
-import { PrismaClient, TermType, Severity, EventStatus, WatchTerm } from '@prisma/client';
+import { PrismaClient, TermType, Severity, WatchTerm } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
@@ -108,7 +108,6 @@ async function main() {
       source: 'domain_monitor',
       correlationId: event1CorrelationId,
       severity: Severity.HIGH,
-      status: EventStatus.PROCESSED,
       rawData: {
         domain: 'examp1e.com',
         registrar: 'GoDaddy',
@@ -117,9 +116,8 @@ async function main() {
         nameservers: ['ns1.example.net', 'ns2.example.net'],
         detectedSimilarity: 'example.com'
       },
-      aiSummary: 'A domain closely resembling "example.com" was registered with character substitution (1 instead of l). This is a common typosquatting technique.',
-      aiClassification: 'High severity due to visual similarity to monitored brand and potential for user confusion.',
-      aiRecommendation: 'Consider immediate takedown request or monitoring for active use. Review for phishing indicators.',
+      summary: 'A domain closely resembling "example.com" was registered with character substitution (1 instead of l). This is a common typosquatting technique.',
+      suggestion: 'Consider immediate takedown request or monitoring for active use. Review for phishing indicators.',
       aiProcessedAt: new Date(),
     },
   });
@@ -131,7 +129,6 @@ async function main() {
       source: 'keyword_monitor',
       correlationId: event2CorrelationId,
       severity: Severity.MEDIUM,
-      status: EventStatus.PENDING,
       rawData: {
         domain: 'secure-banking-portal.net',
         registrar: 'Namecheap',
@@ -152,7 +149,6 @@ async function main() {
       source: 'network_monitor',
       correlationId: event3CorrelationId,
       severity: Severity.LOW,
-      status: EventStatus.PENDING,
       rawData: {
         sourceIP: '192.168.1.100',
         destinationPort: 443,
@@ -161,20 +157,6 @@ async function main() {
         bytesTransferred: 250000,
         detectionTime: '2024-01-17T09:15:00Z'
       },
-    },
-  });
-
-  // Create AI processing logs
-  await prisma.aIProcessingLog.create({
-    data: {
-      eventId: event1.id,
-      provider: 'openai',
-      model: 'gpt-4',
-      prompt: 'Analyze this domain registration for security threats: examp1e.com registered on 2024-01-15. Original monitored domain: example.com',
-      response: 'This appears to be a typosquatting attempt using character substitution (1 instead of l). High risk for phishing.',
-      tokensUsed: 150,
-      processingTime: 1250,
-      correlationId: event1.correlationId,
     },
   });
 
@@ -223,8 +205,7 @@ async function main() {
   console.log(`📊 Created:`);
   console.log(`   - ${2} watch lists`);
   console.log(`   - ${brandTermsData.length + domainTermsData.length} watch terms`);
-  console.log(`   - ${3} events (1 matched by brand list, 1 matched by domain list, 1 unmatched)`);
-  console.log(`   - ${1} AI processing log`);
+  console.log(`   - ${3} events (1 with AI processing, 2 basic events)`);
   console.log(`   - ${3} term matches`);
   console.log(`   - Events are now standalone and can be matched by multiple watch lists!`);
 }
