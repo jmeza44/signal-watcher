@@ -2,9 +2,10 @@ import { AppLayout } from "@/components/layout/app-layout"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Plus, Search, Filter } from "lucide-react"
+import { Plus, Search, Filter, Edit } from "lucide-react"
 import { apiClient } from "@/lib/api-client"
 import type { WatchList } from "@/types/api"
+import Link from "next/link"
 
 export default async function WatchListsPage() {
   let watchLists: WatchList[] = []
@@ -33,9 +34,11 @@ export default async function WatchListsPage() {
               Filter
             </Button>
           </div>
-          <Button>
-            <Plus className="mr-2 h-4 w-4" />
-            New Watch List
+          <Button asChild>
+            <Link href="/watch-lists/new">
+              <Plus className="mr-2 h-4 w-4" />
+              New Watch List
+            </Link>
           </Button>
         </div>
 
@@ -61,13 +64,25 @@ export default async function WatchListsPage() {
         {!error && watchLists.length > 0 && (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {watchLists.map((watchList) => (
-              <Card key={watchList.id} className="cursor-pointer hover:shadow-md transition-shadow">
+              <Card key={watchList.id} className="group relative">
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <CardTitle className="text-lg">{watchList.name}</CardTitle>
-                    <Badge variant={watchList.isActive ? "default" : "secondary"}>
-                      {watchList.isActive ? "ACTIVE" : "INACTIVE"}
-                    </Badge>
+                    <div className="flex items-center gap-2">
+                      <Badge variant={watchList.isActive ? "default" : "secondary"}>
+                        {watchList.isActive ? "ACTIVE" : "INACTIVE"}
+                      </Badge>
+                      <Button
+                        asChild
+                        variant="outline"
+                        size="sm"
+                        className="opacity-0 group-hover:opacity-100 transition-opacity"
+                      >
+                        <Link href={`/watch-lists/${watchList.id}/edit`}>
+                          <Edit className="h-4 w-4" />
+                        </Link>
+                      </Button>
+                    </div>
                   </div>
                   <CardDescription>{watchList.description || "No description"}</CardDescription>
                 </CardHeader>

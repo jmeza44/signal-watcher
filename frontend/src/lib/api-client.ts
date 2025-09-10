@@ -57,6 +57,17 @@ class ApiClient {
     });
   }
 
+  async updateWatchList(id: string, data: Partial<CreateWatchListRequest>): Promise<ApiResponse<WatchList>> {
+    return this.request(`/api/watch-lists/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getWatchListById(id: string): Promise<ApiResponse<WatchList>> {
+    return this.request(`/api/watch-lists/${id}`);
+  }
+
   // Events
   async getEvents(): Promise<ApiResponse<Event[]>> {
     return this.request('/api/events');
