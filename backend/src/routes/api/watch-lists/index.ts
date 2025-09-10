@@ -1,9 +1,9 @@
 import { FastifyInstance, FastifyPluginAsync } from 'fastify';
-import { CreateWatchListRequest } from '../../services/WatchListService';
+import { CreateWatchListRequest } from '../../../services/WatchListService';
 
 const apiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
   // GET /api/watch-lists - List all watch lists
-  fastify.get('/watch-lists', async (request, reply) => {
+  fastify.get('/', async (request, reply) => {
     try {
       const watchLists = await fastify.services.watchList.getAllWatchLists();
 
@@ -29,7 +29,7 @@ const apiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
   });
 
   // GET /api/watch-lists/:id - Get specific watch list
-  fastify.get('/watch-lists/:id', async (request, reply) => {
+  fastify.get('/:id', async (request, reply) => {
     try {
       const { id } = request.params as { id: string };
       const watchList = await fastify.services.watchList.getWatchListById(id);
@@ -66,7 +66,7 @@ const apiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
   });
 
   // POST /api/watch-lists - Create new watch list
-  fastify.post('/watch-lists', async (request, reply) => {
+  fastify.post('/', async (request, reply) => {
     try {
       const watchListData = request.body as CreateWatchListRequest;
       
@@ -110,7 +110,7 @@ const apiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
   });
 
   // PUT /api/watch-lists/:id - Update watch list
-  fastify.put('/watch-lists/:id', async (request, reply) => {
+  fastify.put('/:id', async (request, reply) => {
     try {
       const { id } = request.params as { id: string };
       const updateData = request.body as Partial<CreateWatchListRequest>;
@@ -153,7 +153,7 @@ const apiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
   });
 
   // DELETE /api/watch-lists/:id - Delete watch list
-  fastify.delete('/watch-lists/:id', async (request, reply) => {
+  fastify.delete('/:id', async (request, reply) => {
     try {
       const { id } = request.params as { id: string };
       const deleted = await fastify.services.watchList.deleteWatchList(id);
