@@ -5,6 +5,8 @@ import type {
   WatchTerm,
   CreateWatchTermRequest,
   Event,
+  EventsResponse,
+  EventFilters,
   HealthCheckResponse,
 } from '@/types/api';
 
@@ -80,8 +82,29 @@ class ApiClient {
   }
 
   // Events
-  async getEvents(): Promise<ApiResponse<Event[]>> {
-    return this.request('/api/events');
+  async getEvents(filters?: EventFilters): Promise<EventsResponse> {
+    const searchParams = new URLSearchParams();
+    
+    if (filters?.watchListId) searchParams.set('watchListId', filters.watchListId);
+    if (filters?.severity) searchParams.set('severity', filters.severity);
+    if (filters?.status) searchParams.set('status', filters.status);
+    if (filters?.limit) searchParams.set('limit', filters.limit.toString());
+    if (filters?.offset) searchParams.set('offset', filters.offset.toString());
+
+    const queryString = searchParams.toString();
+    const endpoint = `/api/events${queryString ? `?${queryString}` : ''}`;
+    
+    return this.request(endpoint);
+  }
+
+  async getEventById(id: string): Promise<ApiResponse<Event>> {
+    return this.request(`/api/events/${id}`);
+  }
+
+  async generateEvent(): Promise<ApiResponse<Event>> {
+    return this.request('/api/events/generate', {
+      method: 'POST',
+    });
   }
 
   // Watch terms

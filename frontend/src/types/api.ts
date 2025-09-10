@@ -1,7 +1,12 @@
 // Common types
 export interface ApiResponse<T> {
+  success: boolean;
   data: T;
   message?: string;
+  meta: {
+    correlationId: string;
+    timestamp: string;
+  };
 }
 
 // Watch List types
@@ -46,11 +51,54 @@ export interface CreateWatchTermRequest {
 // Event types
 export interface Event {
   id: string;
-  type: string;
-  data: Record<string, unknown>;
+  title: string;
+  description?: string;
+  severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  status: 'PENDING' | 'PROCESSING' | 'PROCESSED' | 'REVIEWED' | 'ARCHIVED';
+  source: string;
+  correlationId: string;
   timestamp: string;
+  createdAt: string;
+  updatedAt: string;
   processed: boolean;
-  watchTermId?: string;
+  matchedTerms?: Array<{
+    id: string;
+    matchType: string;
+    confidence: number;
+    context?: string;
+    term: {
+      id: string;
+      term: string;
+      termType: string;
+      watchList: {
+        id: string;
+        name: string;
+      };
+    };
+  }>;
+}
+
+export interface EventsResponse {
+  success: boolean;
+  data: Event[];
+  meta: {
+    correlationId: string;
+    timestamp: string;
+    pagination: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+    };
+  };
+}
+
+export interface EventFilters {
+  watchListId?: string;
+  severity?: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  status?: 'PENDING' | 'PROCESSING' | 'PROCESSED' | 'REVIEWED' | 'ARCHIVED';
+  limit?: number;
+  offset?: number;
 }
 
 // Health check types
