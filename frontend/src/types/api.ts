@@ -64,14 +64,11 @@ export interface Event {
     simulationGenerated?: boolean;
     [key: string]: unknown; // Allow for other dynamic properties
   };
-  severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
-  status: 'PENDING' | 'PROCESSING' | 'PROCESSED' | 'REVIEWED' | 'ARCHIVED';
+  severity: 'NOT_CLASSIFIED' | 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
   correlationId: string;
   createdAt: string;
-  updatedAt: string;
-  aiSummary?: string | null;
-  aiClassification?: string | null;
-  aiRecommendation?: string | null;
+  summary?: string | null;
+  suggestion?: string | null;
   aiProcessedAt?: string | null;
   matchCount: number;
   matchedTerms?: Array<{
@@ -108,8 +105,7 @@ export interface EventsResponse {
 
 export interface EventFilters {
   watchListId?: string;
-  severity?: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
-  status?: 'PENDING' | 'PROCESSING' | 'PROCESSED' | 'REVIEWED' | 'ARCHIVED';
+  severity?: 'NOT_CLASSIFIED' | 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
   limit?: number;
   offset?: number;
 }

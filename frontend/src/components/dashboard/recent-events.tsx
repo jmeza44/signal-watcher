@@ -8,8 +8,7 @@ interface Event {
   id: string
   title: string
   description: string
-  severity: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL"
-  status: "PENDING" | "REVIEWED" | "RESOLVED"
+  severity: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" | "NOT_CLASSIFIED"
   timestamp: string
   watchList: string
 }
@@ -20,7 +19,6 @@ const mockEvents: Event[] = [
     title: "Suspicious domain activity detected",
     description: "Multiple requests from unknown domain matching security watchlist",
     severity: "HIGH",
-    status: "PENDING",
     timestamp: "2 minutes ago",
     watchList: "Security Threats"
   },
@@ -29,7 +27,6 @@ const mockEvents: Event[] = [
     title: "Brand mention in social media",
     description: "New mention of company brand detected on Twitter",
     severity: "LOW",
-    status: "REVIEWED",
     timestamp: "15 minutes ago",
     watchList: "Brand Monitoring"
   },
@@ -38,7 +35,6 @@ const mockEvents: Event[] = [
     title: "Email address found in data breach",
     description: "Corporate email address found in leaked database",
     severity: "CRITICAL",
-    status: "PENDING",
     timestamp: "1 hour ago",
     watchList: "Data Breach"
   }
@@ -54,19 +50,8 @@ function getSeverityColor(severity: Event["severity"]) {
       return "secondary"
     case "LOW":
       return "outline"
-    default:
+    case "NOT_CLASSIFIED":
       return "outline"
-  }
-}
-
-function getStatusColor(status: Event["status"]) {
-  switch (status) {
-    case "RESOLVED":
-      return "default"
-    case "REVIEWED":
-      return "secondary"
-    case "PENDING":
-      return "destructive"
     default:
       return "outline"
   }
@@ -94,14 +79,9 @@ export function RecentEvents() {
               <div className="flex-1 space-y-2">
                 <div className="flex items-center justify-between">
                   <h4 className="text-sm font-medium">{event.title}</h4>
-                  <div className="flex space-x-2">
-                    <Badge variant={getSeverityColor(event.severity)}>
-                      {event.severity}
-                    </Badge>
-                    <Badge variant={getStatusColor(event.status)}>
-                      {event.status}
-                    </Badge>
-                  </div>
+                  <Badge variant={getSeverityColor(event.severity)}>
+                    {event.severity}
+                  </Badge>
                 </div>
                 <p className="text-sm text-muted-foreground">{event.description}</p>
                 <div className="flex items-center justify-between text-xs text-muted-foreground">

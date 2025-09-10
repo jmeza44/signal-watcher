@@ -87,7 +87,6 @@ class ApiClient {
     
     if (filters?.watchListId) searchParams.set('watchListId', filters.watchListId);
     if (filters?.severity) searchParams.set('severity', filters.severity);
-    if (filters?.status) searchParams.set('status', filters.status);
     if (filters?.limit) searchParams.set('limit', filters.limit.toString());
     if (filters?.offset) searchParams.set('offset', filters.offset.toString());
 

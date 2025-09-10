@@ -47,23 +47,6 @@ function getMatchHeatMapStyle(matchCount: number): string {
   }
 }
 
-function getStatusColor(status: Event["status"]) {
-  switch (status) {
-    case "ARCHIVED":
-      return "default"
-    case "REVIEWED":
-      return "secondary"
-    case "PROCESSED":
-      return "secondary"
-    case "PROCESSING":
-      return "secondary"
-    case "PENDING":
-      return "destructive"
-    default:
-      return "outline"
-  }
-}
-
 export default async function EventsPage({ searchParams }: EventsPageProps) {
   const resolvedSearchParams = await searchParams
   let events: Event[] = []
@@ -74,7 +57,6 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
   const filters: EventFilters = {
     watchListId: resolvedSearchParams?.watchListId as string,
     severity: resolvedSearchParams?.severity as EventFilters['severity'],
-    status: resolvedSearchParams?.status as EventFilters['status'],
     limit: resolvedSearchParams?.limit ? parseInt(resolvedSearchParams.limit as string) : 10,
     offset: resolvedSearchParams?.offset ? parseInt(resolvedSearchParams.offset as string) : 0
   }
@@ -104,7 +86,6 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
                 const params = new URLSearchParams()
                 if (filters.watchListId) params.set('watchListId', filters.watchListId)
                 if (filters.severity) params.set('severity', filters.severity)
-                if (filters.status) params.set('status', filters.status)
                 if (filters.limit) params.set('limit', filters.limit.toString())
                 if (filters.offset) params.set('offset', filters.offset.toString())
                 return params.toString()
@@ -180,9 +161,6 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
                       <Badge variant={getSeverityColor(event.severity)} className="text-xs">
                         {event.severity}
                       </Badge>
-                      <Badge variant={getStatusColor(event.status)} className="text-xs">
-                        {event.status.charAt(0) + event.status.slice(1).toLowerCase()}
-                      </Badge>
                     </div>
                   </CardHeader>
                   <CardContent className="pt-0">
@@ -229,7 +207,6 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
                     const params = new URLSearchParams()
                     if (filters.watchListId) params.set('watchListId', filters.watchListId)
                     if (filters.severity) params.set('severity', filters.severity)
-                    if (filters.status) params.set('status', filters.status)
                     if (filters.limit) params.set('limit', filters.limit.toString())
                     params.set('offset', '0')
                     return params.toString()
@@ -255,7 +232,6 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
                     const params = new URLSearchParams()
                     if (filters.watchListId) params.set('watchListId', filters.watchListId)
                     if (filters.severity) params.set('severity', filters.severity)
-                    if (filters.status) params.set('status', filters.status)
                     if (filters.limit) params.set('limit', filters.limit.toString())
                     params.set('offset', Math.max(0, filters.offset! - filters.limit!).toString())
                     return params.toString()
@@ -286,7 +262,6 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
                     const params = new URLSearchParams()
                     if (filters.watchListId) params.set('watchListId', filters.watchListId)
                     if (filters.severity) params.set('severity', filters.severity)
-                    if (filters.status) params.set('status', filters.status)
                     if (filters.limit) params.set('limit', filters.limit.toString())
                     params.set('offset', (filters.offset! + filters.limit!).toString())
                     return params.toString()
@@ -312,7 +287,6 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
                     const params = new URLSearchParams()
                     if (filters.watchListId) params.set('watchListId', filters.watchListId)
                     if (filters.severity) params.set('severity', filters.severity)
-                    if (filters.status) params.set('status', filters.status)
                     if (filters.limit) params.set('limit', filters.limit.toString())
                     params.set('offset', ((pagination.totalPages - 1) * pagination.limit).toString())
                     return params.toString()
