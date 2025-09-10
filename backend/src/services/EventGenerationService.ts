@@ -1,4 +1,4 @@
-import { PrismaClient, Event, Severity, EventStatus } from '@prisma/client';
+import { PrismaClient, Event, Severity } from '@prisma/client';
 import { randomUUID } from 'crypto';
 
 export interface EventTemplate {
@@ -100,7 +100,6 @@ export class EventGenerationService {
         source: eventData.source,
         rawData: eventData.rawData,
         severity: this.getRandomSeverity(),
-        status: EventStatus.PENDING,
         correlationId: randomUUID()
       }
     });
@@ -274,7 +273,6 @@ export class EventGenerationService {
           intentionallyMatchedTermType: randomTerm.termType
         },
         severity: this.getRandomSeverity(),
-        status: EventStatus.PENDING,
         correlationId: randomUUID()
       }
     });
@@ -343,8 +341,8 @@ export class EventGenerationService {
    * Get random severity level
    */
   private getRandomSeverity(): Severity {
-    const severities: Severity[] = [Severity.LOW, Severity.MEDIUM, Severity.HIGH, Severity.CRITICAL];
-    const weights: number[] = [0.4, 0.3, 0.2, 0.1]; // More low/medium events than high/critical
+    const severities: Severity[] = [Severity.NOT_CLASSIFIED, Severity.LOW, Severity.MEDIUM, Severity.HIGH, Severity.CRITICAL];
+    const weights: number[] = [0.3, 0.3, 0.2, 0.15, 0.05]; // Many unclassified, more low/medium events than high/critical
     
     const random = Math.random();
     let cumulativeWeight = 0;

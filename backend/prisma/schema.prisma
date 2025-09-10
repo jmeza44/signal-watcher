@@ -46,25 +46,20 @@ model Event {
   description     String
   source          String        // Source of the event (e.g., "domain_monitor", "social_media", etc.)
   rawData         Json?         // Store original event data
-  severity        Severity      @default(LOW)
-  status          EventStatus   @default(PENDING)
+  severity        Severity      @default(NOT_CLASSIFIED)
   correlationId   String        @unique // For traceability
   createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
   
   // AI Enhancement fields
-  aiSummary       String?       // AI-generated summary
-  aiClassification String?      // AI classification reasoning
-  aiRecommendation String?      // AI suggested next action
+  summary         String?       // AI's human-friendly description
+  suggestion      String?       // AI's recommended action
   aiProcessedAt   DateTime?     // When AI processing was completed
   
   // Relations - Events are standalone, connected to WatchLists only through matches
   matchedTerms    EventTermMatch[]
-  aiLogs          AIProcessingLog[]
   
   @@map("events")
   @@index([severity])
-  @@index([status])
   @@index([createdAt])
   @@index([correlationId])
   @@index([source])
@@ -90,28 +85,6 @@ model EventTermMatch {
   @@index([matchedAt])
 }
 
-model AIProcessingLog {
-  id            String   @id @default(cuid())
-  eventId       String
-  provider      String   // "openai", "azure", "mock", etc.
-  model         String?  // Model used (e.g., "gpt-4", "gpt-3.5-turbo")
-  prompt        String   // The prompt sent to AI
-  response      String   // AI response
-  tokensUsed    Int?     // Tokens consumed
-  processingTime Int     // Processing time in milliseconds
-  correlationId String   // Same as event correlation ID
-  createdAt     DateTime @default(now())
-  
-  // Relations
-  event         Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  
-  @@map("ai_processing_logs")
-  @@unique([eventId, correlationId])
-  @@index([eventId])
-  @@index([correlationId])
-  @@index([createdAt])
-}
-
 enum TermType {
   KEYWORD
   DOMAIN
@@ -121,17 +94,9 @@ enum TermType {
 }
 
 enum Severity {
+  NOT_CLASSIFIED
   LOW
   MEDIUM
   HIGH
   CRITICAL
 }
-
-enum EventStatus {
-  PENDING
-  PROCESSING
-  PROCESSED
-  REVIEWED
-  ARCHIVED
-}
-

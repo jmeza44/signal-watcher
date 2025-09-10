@@ -51,18 +51,16 @@ export class EventService {
   async getEvents(options: {
     watchListId?: string;
     severity?: string;
-    status?: string;
     limit?: number;
     offset?: number;
   } = {}): Promise<{
     events: EventSummary[];
     total: number;
   }> {
-    const { watchListId, severity, status, limit = 50, offset = 0 } = options;
+    const { watchListId, severity, limit = 50, offset = 0 } = options;
 
     const whereClause: any = {};
     if (severity) whereClause.severity = severity;
-    if (status) whereClause.status = status;
 
     // If filtering by watchListId, add the filter condition
     if (watchListId) {

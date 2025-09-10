@@ -7,7 +7,6 @@ export interface NewEventPayload {
   eventId: string;
   title: string;
   severity: string;
-  status: string;
   source: string;
   correlationId: string;
   matchCount: number;

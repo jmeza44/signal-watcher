@@ -76,7 +76,6 @@ export const createEventGenerationTask = (
           eventId: event.id,
           title: event.title,
           severity: event.severity,
-          status: event.status,
           source: event.source,
           correlationId: event.correlationId,
           matchCount: matchInfo.length,

@@ -9,11 +9,7 @@ const getEventsSchema = {
       watchListId: { type: "string" },
       severity: {
         type: "string",
-        enum: ["LOW", "MEDIUM", "HIGH", "CRITICAL"] // Based on Severity enum in schema.prisma
-      },
-      status: {
-        type: "string",
-        enum: ["PENDING", "PROCESSING", "PROCESSED", "REVIEWED", "ARCHIVED"] // Based on EventStatus enum in schema.prisma
+        enum: ["NOT_CLASSIFIED", "LOW", "MEDIUM", "HIGH", "CRITICAL"] // Based on Severity enum in schema.prisma
       },
       limit: {
         type: "string",
@@ -50,7 +46,6 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
     filters: {
       watchListId?: string;
       severity?: string;
-      status?: string;
     };
   }>();
 
@@ -74,7 +69,7 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
       message: 'Connected to real-time event updates',
       clientId,
       timestamp: new Date().toISOString(),
-      supportedFilters: ['watchListId', 'severity', 'status']
+      supportedFilters: ['watchListId', 'severity']
     }));
 
     // Listen for new events from the event emitter
@@ -91,10 +86,6 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
             shouldSend = false;
           }
           
-          if (filters.status && eventPayload.status !== filters.status) {
-            shouldSend = false;
-          }
-          
           if (filters.watchListId && !eventPayload.watchListIds.includes(filters.watchListId)) {
             shouldSend = false;
           }
@@ -106,7 +97,6 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
                 eventId: eventPayload.eventId,
                 title: eventPayload.title,
                 severity: eventPayload.severity,
-                status: eventPayload.status,
                 source: eventPayload.source,
                 correlationId: eventPayload.correlationId,
                 matchCount: eventPayload.matchCount,
@@ -156,12 +146,8 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
               validFilters.watchListId = message.filters.watchListId;
             }
             
-            if (message.filters.severity && ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'].includes(message.filters.severity)) {
+            if (message.filters.severity && ['NOT_CLASSIFIED', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'].includes(message.filters.severity)) {
               validFilters.severity = message.filters.severity;
-            }
-            
-            if (message.filters.status && ['PENDING', 'PROCESSING', 'PROCESSED', 'REVIEWED', 'ARCHIVED'].includes(message.filters.status)) {
-              validFilters.status = message.filters.status;
             }
             
             connectionData.filters = validFilters;
@@ -225,7 +211,6 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
     const {
       watchListId,
       severity,
-      status,
       limit = 50,
       offset = 0
     } = request.query as any;
@@ -246,7 +231,6 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
       const result = await fastify.services.event.getEvents({
         watchListId,
         severity,
-        status,
         limit: parsedLimit,
         offset: parsedOffset
       });
@@ -320,7 +304,6 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
         eventId: event.id,
         title: event.title,
         severity: event.severity,
-        status: event.status,
         source: event.source,
         correlationId: event.correlationId,
         matchCount,
