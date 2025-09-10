@@ -30,6 +30,11 @@ export interface WatchList {
 export interface CreateWatchListRequest {
   name: string;
   description?: string;
+  isActive?: boolean;
+  terms?: Array<{
+    term: string;
+    termType?: 'KEYWORD' | 'DOMAIN' | 'EMAIL' | 'BRAND' | 'REGEX';
+  }>;
 }
 
 // Watch Term types

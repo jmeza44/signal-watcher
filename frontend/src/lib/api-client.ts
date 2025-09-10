@@ -25,7 +25,7 @@ class ApiClient {
     
     const config: RequestInit = {
       headers: {
-        'Content-Type': 'application/json',
+        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
         ...options.headers,
       },
       ...options,
@@ -35,6 +35,11 @@ class ApiClient {
 
     if (!response.ok) {
       throw new Error(`API Error: ${response.status} ${response.statusText}`);
+    }
+
+    // Handle empty responses (like 204 No Content)
+    if (response.status === 204 || response.headers.get('content-length') === '0') {
+      return undefined as T;
     }
 
     return response.json();
@@ -66,6 +71,12 @@ class ApiClient {
 
   async getWatchListById(id: string): Promise<ApiResponse<WatchList>> {
     return this.request(`/api/watch-lists/${id}`);
+  }
+
+  async deleteWatchList(id: string): Promise<void> {
+    return this.request(`/api/watch-lists/${id}`, {
+      method: 'DELETE',
+    });
   }
 
   // Events
