@@ -4,7 +4,7 @@ import fastifySchedule from '@fastify/schedule';
 import { FastifyInstance, FastifyPluginAsync } from "fastify";
 
 // Import core plugins explicitly for proper loading order
-import prismaPlugin from "./db/prisma";
+import prismaPlugin from "./plugins/prisma";
 import servicesPlugin from "./services";
 import errorHandlerPlugin from "./plugins/error-handler";
 import responseHelperPlugin from "./plugins/response-helper";
