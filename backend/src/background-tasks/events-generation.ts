@@ -1,18 +1,22 @@
 import { AsyncTask, SimpleIntervalJob } from "toad-scheduler";
+import { EventEmitter } from 'events';
 import { EventGenerationService } from '../services/EventGenerationService';
 import { EventService } from '../services/EventService';
 import { FastifyBaseLogger } from 'fastify';
+import { EVENT_TYPES, NewEventPayload } from '../plugins/event-emitter';
 
 /**
  * Creates the event generation background task
  * @param eventGenerationService - Service for generating events
  * @param eventService - Service for retrieving events with matches
  * @param logger - Fastify logger instance
+ * @param eventEmitter - Event emitter for broadcasting new events
  */
 export const createEventGenerationTask = (
   eventGenerationService: EventGenerationService,
   eventService: EventService,
-  logger: FastifyBaseLogger
+  logger: FastifyBaseLogger,
+  eventEmitter: EventEmitter
 ) => {
   const eventGenerationTask = new AsyncTask(
     "event-generation",
@@ -61,6 +65,24 @@ export const createEventGenerationTask = (
             message: 'Event created but no watch list terms matched'
           }, 'Event created with no term matches');
         }
+
+        // Emit the new event for WebSocket clients
+        const eventPayload: NewEventPayload = {
+          eventId: event.id,
+          title: event.title,
+          severity: event.severity,
+          source: event.source,
+          correlationId: event.correlationId,
+          matchCount: matchInfo.length
+        };
+
+        eventEmitter.emit(EVENT_TYPES.NEW_EVENT_GENERATED, eventPayload);
+        
+        logger.debug({
+          task: 'event-generation',
+          eventId: event.id,
+          eventType: EVENT_TYPES.NEW_EVENT_GENERATED
+        }, 'Emitted new event notification');
       } catch (error) {
         logger.error({
           task: 'event-generation',

@@ -1,6 +1,7 @@
 import path from "node:path";
 import AutoLoad from "@fastify/autoload";
 import fastifySchedule from '@fastify/schedule';
+import fastifyWebsocket from '@fastify/websocket';
 import { FastifyInstance, FastifyPluginAsync } from "fastify";
 
 // Import core plugins explicitly for proper loading order
@@ -13,6 +14,7 @@ export const options = {};
 const app: FastifyPluginAsync = async (fastify: FastifyInstance, opts): Promise<void> => {
   // 1. Register ecosystem plugins (helmet, cors, jwt, etc.)
   fastify.register(fastifySchedule);
+  fastify.register(fastifyWebsocket);
 
   // 2. Load custom plugins (auto-loaded for flexibility)
   await fastify.register(AutoLoad, {
@@ -46,9 +48,10 @@ const app: FastifyPluginAsync = async (fastify: FastifyInstance, opts): Promise<
     const eventGenerationJob = createEventGenerationTask(
       fastify.services.eventGeneration,
       fastify.services.event,
-      fastify.log
+      fastify.log,
+      fastify.eventEmitter
     );
-    
+
     // `scheduler` is added by the fastify-schedule plugin
     fastify.scheduler.addSimpleIntervalJob(eventGenerationJob);
   });

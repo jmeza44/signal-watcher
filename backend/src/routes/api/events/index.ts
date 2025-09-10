@@ -1,5 +1,6 @@
 import { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import { ValidationError, NotFoundError, DatabaseError } from '../../../plugins/error-handler';
+import { EVENT_TYPES, NewEventPayload } from '../../../plugins/event-emitter';
 
 const getEventsSchema = {
   querystring: {
@@ -14,11 +15,11 @@ const getEventsSchema = {
         type: "string",
         enum: ["OPEN", "IN_PROGRESS", "RESOLVED", "FALSE_POSITIVE"] // Based on EventStatus enum in schema.prisma
       },
-      limit: { 
+      limit: {
         type: "string",
         pattern: "^[0-9]+$" // Only numbers
       },
-      offset: { 
+      offset: {
         type: "string",
         pattern: "^[0-9]+$" // Only numbers
       }
@@ -31,7 +32,7 @@ const eventParamsSchema = {
   params: {
     type: "object",
     properties: {
-      id: { 
+      id: {
         type: "string",
         minLength: 1
       }
@@ -42,14 +43,113 @@ const eventParamsSchema = {
 };
 
 const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
+  // Store active WebSocket connections
+  const activeConnections = new Set<any>();
+
+  // WebSocket endpoint for real-time event updates
+  fastify.get("/updates", { websocket: true }, (socket, req) => {
+    const clientId = `client_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    
+    req.log.info({ clientId }, "WebSocket client connected for real-time event updates");
+    
+    // Add to active connections
+    activeConnections.add(socket);
+
+    // Send welcome message
+    socket.send(JSON.stringify({
+      type: 'welcome',
+      message: 'Connected to real-time event updates',
+      clientId,
+      timestamp: new Date().toISOString()
+    }));
+
+    // Listen for new events from the event emitter
+    const handleNewEvent = (eventPayload: NewEventPayload) => {
+      if (socket.readyState === socket.OPEN) {
+        const message = {
+          type: 'new_event',
+          data: {
+            eventId: eventPayload.eventId,
+            title: eventPayload.title,
+            severity: eventPayload.severity,
+            source: eventPayload.source,
+            correlationId: eventPayload.correlationId,
+            matchCount: eventPayload.matchCount,
+            timestamp: new Date().toISOString()
+          }
+        };
+
+        socket.send(JSON.stringify(message));
+        
+        req.log.info({ 
+          clientId, 
+          eventId: eventPayload.eventId,
+          correlationId: eventPayload.correlationId 
+        }, 'Sent new event notification to WebSocket client');
+      }
+    };
+
+    // Register event listener
+    fastify.eventEmitter.on(EVENT_TYPES.NEW_EVENT_GENERATED, handleNewEvent);
+
+    // Handle incoming messages from client
+    socket.on("message", (msg) => {
+      try {
+        const message = JSON.parse(msg.toString());
+        req.log.debug({ clientId, message }, "Received message from WebSocket client");
+        
+        // Handle ping/pong for connection health
+        if (message.type === 'ping') {
+          socket.send(JSON.stringify({
+            type: 'pong',
+            timestamp: new Date().toISOString()
+          }));
+        }
+      } catch (error) {
+        req.log.warn({ clientId, error }, "Failed to parse WebSocket message");
+      }
+    });
+
+    // Handle connection close
+    socket.on("close", () => {
+      req.log.info({ clientId }, "WebSocket client disconnected");
+      activeConnections.delete(socket);
+      fastify.eventEmitter.removeListener(EVENT_TYPES.NEW_EVENT_GENERATED, handleNewEvent);
+    });
+
+    // Handle connection errors
+    socket.on("error", (error) => {
+      req.log.error({ clientId, error }, "WebSocket connection error");
+      activeConnections.delete(socket);
+      fastify.eventEmitter.removeListener(EVENT_TYPES.NEW_EVENT_GENERATED, handleNewEvent);
+    });
+  });
+
+  // GET /api/events/stats/websocket - Get WebSocket connection statistics
+  fastify.get('/stats/websocket', async (request, reply) => {
+    const stats = {
+      activeConnections: activeConnections.size,
+      timestamp: new Date().toISOString()
+    };
+
+    request.log.info({
+      correlationId: request.correlationId,
+      stats
+    }, 'Retrieved WebSocket connection statistics');
+
+    return reply.success({
+      data: stats
+    });
+  });
+
   // GET /api/events - List events
   fastify.get('/', { schema: getEventsSchema }, async (request, reply) => {
-    const { 
-      watchListId, 
-      severity, 
-      status, 
+    const {
+      watchListId,
+      severity,
+      status,
       limit = 50,
-      offset = 0 
+      offset = 0
     } = request.query as any;
 
     // Validate numeric parameters
@@ -73,10 +173,10 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
         offset: parsedOffset
       });
 
-      request.log.info({ 
+      request.log.info({
         correlationId: request.correlationId,
         count: result.events.length,
-        totalCount: result.total 
+        totalCount: result.total
       }, 'Retrieved events');
 
       return reply.paginated({
@@ -96,7 +196,7 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
 
   // GET /api/events/:id - Get specific event
   fastify.get('/:id', { schema: eventParamsSchema }, async (request, reply) => {
-    const { id } = request.params as { id: string };
+    const { id } = request.params as { id: string; };
 
     try {
       const event = await fastify.services.event.getEventWithMatches(id);
@@ -105,9 +205,9 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
         throw new NotFoundError('Event');
       }
 
-      request.log.info({ 
-        eventId: id, 
-        correlationId: request.correlationId 
+      request.log.info({
+        eventId: id,
+        correlationId: request.correlationId
       }, 'Retrieved event details');
 
       return reply.success({
@@ -117,7 +217,7 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
       if (error instanceof NotFoundError) {
         throw error;
       }
-      
+
       request.log.error({ error, correlationId: request.correlationId }, 'Failed to retrieve event');
       throw new DatabaseError('Failed to retrieve event');
     }
@@ -128,9 +228,26 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
     try {
       const event = await fastify.services.eventGeneration.generateRandomEvent();
 
-      request.log.info({ 
+      // Get the event with matches for detailed information
+      const eventWithMatches = await fastify.services.event.getEventWithMatches(event.id);
+      const matchCount = eventWithMatches?.matchedTerms.length || 0;
+
+      // Emit the new event for WebSocket clients
+      const eventPayload: NewEventPayload = {
         eventId: event.id,
-        correlationId: request.correlationId 
+        title: event.title,
+        severity: event.severity,
+        source: event.source,
+        correlationId: event.correlationId,
+        matchCount
+      };
+
+      fastify.eventEmitter.emit(EVENT_TYPES.NEW_EVENT_GENERATED, eventPayload);
+
+      request.log.info({
+        eventId: event.id,
+        correlationId: request.correlationId,
+        matchCount
       }, 'Manually generated event');
 
       return reply.created(event, 'Event generated successfully');
@@ -145,8 +262,8 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
     try {
       const stats = await fastify.services.eventGeneration.getGenerationStats();
 
-      request.log.info({ 
-        correlationId: request.correlationId 
+      request.log.info({
+        correlationId: request.correlationId
       }, 'Retrieved event generation statistics');
 
       return reply.success({
