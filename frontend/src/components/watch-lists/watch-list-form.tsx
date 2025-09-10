@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Combobox, ComboboxOption } from '@/components/ui/combobox'
@@ -140,9 +142,9 @@ export function WatchListForm({ initialData, mode }: WatchListFormProps) {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <label htmlFor="name" className="text-sm font-medium">
+              <Label htmlFor="name">
                 Name *
-              </label>
+              </Label>
               <Input
                 id="name"
                 value={formData.name}
@@ -156,16 +158,15 @@ export function WatchListForm({ initialData, mode }: WatchListFormProps) {
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="description" className="text-sm font-medium">
+              <Label htmlFor="description">
                 Description
-              </label>
-              <textarea
+              </Label>
+              <Textarea
                 id="description"
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 placeholder="Enter description (optional)"
                 rows={3}
-                className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
               />
             </div>
 
@@ -175,9 +176,9 @@ export function WatchListForm({ initialData, mode }: WatchListFormProps) {
                 checked={formData.isActive}
                 onCheckedChange={(checked) => setFormData({ ...formData, isActive: checked === true })}
               />
-              <label htmlFor="isActive" className="text-sm font-medium cursor-pointer">
+              <Label htmlFor="isActive" className="cursor-pointer">
                 Active
-              </label>
+              </Label>
               <Badge variant={formData.isActive ? "default" : "secondary"}>
                 {formData.isActive ? "ACTIVE" : "INACTIVE"}
               </Badge>
