@@ -12,12 +12,14 @@ interface AppLayoutProps {
 
 export function AppLayout({ children, title }: AppLayoutProps) {
   return (
-    <SidebarProvider>
+    <SidebarProvider className="h-full">
       <AppSidebar />
-      <SidebarInset>
-        <AppHeader title={title} />
-        <div className="flex flex-1 flex-col gap-4 p-4">
-          {children}
+      <SidebarInset className="h-full overflow-hidden">
+        <div className="h-full flex flex-col">
+          <AppHeader title={title} />
+          <main className="flex-1 overflow-y-auto p-4 min-h-0">
+            {children}
+          </main>
         </div>
       </SidebarInset>
     </SidebarProvider>
