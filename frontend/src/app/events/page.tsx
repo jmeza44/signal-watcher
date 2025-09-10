@@ -2,7 +2,7 @@ import { AppLayout } from "@/components/layout/app-layout"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { RefreshCw } from "lucide-react"
+import { RefreshCw, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react"
 import { apiClient } from "@/lib/api-client"
 import type { Event, EventFilters } from "@/types/api"
 import Link from "next/link"
@@ -57,7 +57,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
     watchListId: resolvedSearchParams?.watchListId as string,
     severity: resolvedSearchParams?.severity as EventFilters['severity'],
     status: resolvedSearchParams?.status as EventFilters['status'],
-    limit: resolvedSearchParams?.limit ? parseInt(resolvedSearchParams.limit as string) : 50,
+    limit: resolvedSearchParams?.limit ? parseInt(resolvedSearchParams.limit as string) : 10,
     offset: resolvedSearchParams?.offset ? parseInt(resolvedSearchParams.offset as string) : 0
   }
 
@@ -72,17 +72,25 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
 
   return (
     <AppLayout title="Events">
-      <div className="space-y-6">
+      <div className="flex flex-col gap-y-6 h-full overflow-hidden">
         {/* Header Actions */}
-        <div className="flex items-center justify-between">
+        <div className="flex-initial flex items-center justify-between">
           <div className="flex items-center space-x-4">
             <EventFiltersComponent currentFilters={filters} />
-            <PageSizeSelector currentLimit={filters.limit || 50} />
+            <PageSizeSelector currentLimit={filters.limit || 10} />
           </div>
           
           <div className="flex space-x-2">
             <Button variant="outline" size="sm" asChild>
-              <Link href="/events">
+              <Link href={`/events?${(() => {
+                const params = new URLSearchParams()
+                if (filters.watchListId) params.set('watchListId', filters.watchListId)
+                if (filters.severity) params.set('severity', filters.severity)
+                if (filters.status) params.set('status', filters.status)
+                if (filters.limit) params.set('limit', filters.limit.toString())
+                if (filters.offset) params.set('offset', filters.offset.toString())
+                return params.toString()
+              })()}`}>
                 <RefreshCw className="mr-2 h-4 w-4" />
                 Refresh
               </Link>
@@ -91,21 +99,9 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
           </div>
         </div>
 
-        {/* Stats */}
-        {pagination && (
-          <div className="flex items-center justify-between text-sm text-muted-foreground">
-            <span>
-              Showing {((pagination.page - 1) * pagination.limit) + 1} to {Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total} events
-            </span>
-            <span>
-              Page {pagination.page} of {pagination.totalPages}
-            </span>
-          </div>
-        )}
-
         {/* Error State */}
         {error && (
-          <Card className="border-red-200 bg-red-50">
+          <Card className="flex-auto border-red-200 bg-red-50">
             <CardContent className="pt-6">
               <p className="text-red-700">Error loading events: {error}</p>
             </CardContent>
@@ -114,7 +110,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
 
         {/* Empty State */}
         {!error && events.length === 0 && (
-          <Card>
+          <Card className='flex-auto'>
             <CardContent className="pt-6 text-center">
               <p className="text-muted-foreground">
                 No events found. Try adjusting your filters or generate a new event.
@@ -125,7 +121,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
 
         {/* Events List */}
         {!error && events.length > 0 && (
-          <div className="space-y-4">
+          <div className="flex-auto space-y-4 overflow-y-auto px-4">
             {events.map((event) => (
               <Card key={event.id} className="cursor-pointer hover:shadow-md transition-shadow">
                 <CardHeader>
@@ -155,7 +151,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
                         <span><strong>ID:</strong> {event.correlationId.slice(0, 8)}...</span>
                       )}
                     </div>
-                    <span>{new Date(event.timestamp).toLocaleString()}</span>
+                    <span>{event.timestamp.toLocaleString()}</span>
                   </div>
                   
                   {/* Show matched watch lists */}
@@ -176,40 +172,121 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
 
         {/* Pagination Controls */}
         {pagination && pagination.totalPages > 1 && (
-          <div className="flex justify-center space-x-2">
-            {/* Previous Page */}
-            {pagination.page > 1 && (
-              <Button variant="outline" asChild>
-                <Link href={`/events?${(() => {
-                  const params = new URLSearchParams()
-                  if (filters.watchListId) params.set('watchListId', filters.watchListId)
-                  if (filters.severity) params.set('severity', filters.severity)
-                  if (filters.status) params.set('status', filters.status)
-                  if (filters.limit) params.set('limit', filters.limit.toString())
-                  params.set('offset', Math.max(0, filters.offset! - filters.limit!).toString())
-                  return params.toString()
-                })()}`}>
-                  Previous Page
-                </Link>
+          <div className="flex-initial flex items-center justify-between">
+            <div className="text-sm text-muted-foreground">
+              Showing {(pagination.page - 1) * pagination.limit + 1} to{" "}
+              {Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total} events
+            </div>
+            <div className="flex items-center space-x-2">
+              {/* Go to first page */}
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={pagination.page === 1}
+                asChild={pagination.page > 1}
+              >
+                {pagination.page > 1 ? (
+                  <Link href={`/events?${(() => {
+                    const params = new URLSearchParams()
+                    if (filters.watchListId) params.set('watchListId', filters.watchListId)
+                    if (filters.severity) params.set('severity', filters.severity)
+                    if (filters.status) params.set('status', filters.status)
+                    if (filters.limit) params.set('limit', filters.limit.toString())
+                    params.set('offset', '0')
+                    return params.toString()
+                  })()}`} title="Go to first page">
+                    <ChevronsLeft className="h-4 w-4" />
+                  </Link>
+                ) : (
+                  <span title="Go to first page">
+                    <ChevronsLeft className="h-4 w-4" />
+                  </span>
+                )}
               </Button>
-            )}
-            
-            {/* Load More / Next Page */}
-            {pagination.page < pagination.totalPages && (
-              <Button variant="outline" asChild>
-                <Link href={`/events?${(() => {
-                  const params = new URLSearchParams()
-                  if (filters.watchListId) params.set('watchListId', filters.watchListId)
-                  if (filters.severity) params.set('severity', filters.severity)
-                  if (filters.status) params.set('status', filters.status)
-                  if (filters.limit) params.set('limit', filters.limit.toString())
-                  params.set('offset', (filters.offset! + filters.limit!).toString())
-                  return params.toString()
-                })()}`}>
-                  Next Page ({pagination.total - (pagination.page * pagination.limit)} remaining)
-                </Link>
+
+              {/* Previous page */}
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={pagination.page === 1}
+                asChild={pagination.page > 1}
+              >
+                {pagination.page > 1 ? (
+                  <Link href={`/events?${(() => {
+                    const params = new URLSearchParams()
+                    if (filters.watchListId) params.set('watchListId', filters.watchListId)
+                    if (filters.severity) params.set('severity', filters.severity)
+                    if (filters.status) params.set('status', filters.status)
+                    if (filters.limit) params.set('limit', filters.limit.toString())
+                    params.set('offset', Math.max(0, filters.offset! - filters.limit!).toString())
+                    return params.toString()
+                  })()}`} title="Previous page">
+                    <ChevronLeft className="h-4 w-4" />
+                  </Link>
+                ) : (
+                  <span title="Previous page">
+                    <ChevronLeft className="h-4 w-4" />
+                  </span>
+                )}
               </Button>
-            )}
+
+              {/* Current page info */}
+              <span className="text-sm px-2">
+                Page {pagination.page} of {pagination.totalPages}
+              </span>
+
+              {/* Next page */}
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={pagination.page === pagination.totalPages}
+                asChild={pagination.page < pagination.totalPages}
+              >
+                {pagination.page < pagination.totalPages ? (
+                  <Link href={`/events?${(() => {
+                    const params = new URLSearchParams()
+                    if (filters.watchListId) params.set('watchListId', filters.watchListId)
+                    if (filters.severity) params.set('severity', filters.severity)
+                    if (filters.status) params.set('status', filters.status)
+                    if (filters.limit) params.set('limit', filters.limit.toString())
+                    params.set('offset', (filters.offset! + filters.limit!).toString())
+                    return params.toString()
+                  })()}`} title="Next page">
+                    <ChevronRight className="h-4 w-4" />
+                  </Link>
+                ) : (
+                  <span title="Next page">
+                    <ChevronRight className="h-4 w-4" />
+                  </span>
+                )}
+              </Button>
+
+              {/* Go to last page */}
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={pagination.page === pagination.totalPages}
+                asChild={pagination.page < pagination.totalPages}
+              >
+                {pagination.page < pagination.totalPages ? (
+                  <Link href={`/events?${(() => {
+                    const params = new URLSearchParams()
+                    if (filters.watchListId) params.set('watchListId', filters.watchListId)
+                    if (filters.severity) params.set('severity', filters.severity)
+                    if (filters.status) params.set('status', filters.status)
+                    if (filters.limit) params.set('limit', filters.limit.toString())
+                    params.set('offset', ((pagination.totalPages - 1) * pagination.limit).toString())
+                    return params.toString()
+                  })()}`} title="Go to last page">
+                    <ChevronsRight className="h-4 w-4" />
+                  </Link>
+                ) : (
+                  <span title="Go to last page">
+                    <ChevronsRight className="h-4 w-4" />
+                  </span>
+                )}
+              </Button>
+            </div>
           </div>
         )}
       </div>
