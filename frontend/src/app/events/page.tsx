@@ -29,6 +29,24 @@ function getSeverityColor(severity: Event["severity"]) {
   }
 }
 
+function getMatchHeatMapStyle(matchCount: number): string {
+  if (matchCount === 0) return ""
+  
+  // Create heat map effect based on match count
+  // Low matches: light blue tint
+  // Medium matches: stronger blue tint  
+  // High matches: strong blue background
+  if (matchCount <= 2) {
+    return "bg-blue-50 border-blue-200 hover:bg-blue-100"
+  } else if (matchCount <= 5) {
+    return "bg-blue-100 border-blue-300 hover:bg-blue-200"
+  } else if (matchCount <= 10) {
+    return "bg-blue-200 border-blue-400 hover:bg-blue-300"
+  } else {
+    return "bg-blue-300 border-blue-500 hover:bg-blue-400"
+  }
+}
+
 function getStatusColor(status: Event["status"]) {
   switch (status) {
     case "ARCHIVED":
@@ -119,11 +137,37 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
           </Card>
         )}
 
+        {/* Heat Map Legend */}
+        {!error && events.length > 0 && (
+          <div className="text-xs text-muted-foreground flex items-center space-x-4">
+            <span>Event highlighting:</span>
+            <div className="flex items-center space-x-2">
+              <div className="w-3 h-3 bg-blue-50 border border-blue-200 rounded"></div>
+              <span>1-2 matches</span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <div className="w-3 h-3 bg-blue-100 border border-blue-300 rounded"></div>
+              <span>3-5 matches</span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <div className="w-3 h-3 bg-blue-200 border border-blue-400 rounded"></div>
+              <span>6-10 matches</span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <div className="w-3 h-3 bg-blue-300 border border-blue-500 rounded"></div>
+              <span>10+ matches</span>
+            </div>
+          </div>
+        )}
+
         {/* Events List */}
         {!error && events.length > 0 && (
           <div className="flex-auto space-y-4 overflow-y-auto pr-4">
             {events.map((event) => (
-              <Card key={event.id} className="cursor-pointer hover:shadow-md transition-shadow">
+              <Card 
+                key={event.id} 
+                className={`cursor-pointer hover:shadow-md transition-shadow ${getMatchHeatMapStyle(event.matchCount)}`}
+              >
                 <CardHeader>
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
@@ -144,26 +188,15 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
                   <div className="flex items-center justify-between text-sm text-muted-foreground">
                     <div className="flex space-x-4">
                       <span><strong>Source:</strong> {event.source}</span>
-                      {event.matchedTerms && event.matchedTerms.length > 0 && (
-                        <span><strong>Matches:</strong> {event.matchedTerms.length} term(s)</span>
+                      {event.matchCount > 0 && (
+                        <span><strong>Matches:</strong> {event.matchCount} term(s)</span>
                       )}
                       {event.correlationId && (
                         <span><strong>ID:</strong> {event.correlationId.slice(0, 8)}...</span>
                       )}
                     </div>
-                    <span>{event.createdAt.toLocaleString()}</span>
+                    <span>{new Date(event.createdAt).toLocaleString()}</span>
                   </div>
-                  
-                  {/* Show matched watch lists */}
-                  {event.matchedTerms && event.matchedTerms.length > 0 && (
-                    <div className="mt-3 flex flex-wrap gap-1">
-                      {[...new Set(event.matchedTerms.map(match => match.term.watchList.name))].map((watchListName) => (
-                        <Badge key={watchListName} variant="outline" className="text-xs">
-                          {watchListName}
-                        </Badge>
-                      ))}
-                    </div>
-                  )}
                 </CardContent>
               </Card>
             ))}
