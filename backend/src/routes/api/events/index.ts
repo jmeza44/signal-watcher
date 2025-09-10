@@ -13,7 +13,7 @@ const getEventsSchema = {
       },
       status: {
         type: "string",
-        enum: ["OPEN", "IN_PROGRESS", "RESOLVED", "FALSE_POSITIVE"] // Based on EventStatus enum in schema.prisma
+        enum: ["PENDING", "PROCESSING", "PROCESSED", "REVIEWED", "ARCHIVED"] // Based on EventStatus enum in schema.prisma
       },
       limit: {
         type: "string",
@@ -160,7 +160,7 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
               validFilters.severity = message.filters.severity;
             }
             
-            if (message.filters.status && ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'FALSE_POSITIVE'].includes(message.filters.status)) {
+            if (message.filters.status && ['PENDING', 'PROCESSING', 'PROCESSED', 'REVIEWED', 'ARCHIVED'].includes(message.filters.status)) {
               validFilters.status = message.filters.status;
             }
             
