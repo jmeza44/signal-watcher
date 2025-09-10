@@ -2,10 +2,28 @@
 
 import { useRouter, useSearchParams } from "next/navigation"
 import { EventFilters } from "@/types/api"
+import { Combobox, ComboboxOption } from "@/components/ui/combobox"
 
 interface EventFiltersProps {
   currentFilters: EventFilters
 }
+
+const severityOptions: ComboboxOption[] = [
+  { value: "", label: "All Severities" },
+  { value: "LOW", label: "Low" },
+  { value: "MEDIUM", label: "Medium" },
+  { value: "HIGH", label: "High" },
+  { value: "CRITICAL", label: "Critical" },
+]
+
+const statusOptions: ComboboxOption[] = [
+  { value: "", label: "All Statuses" },
+  { value: "PENDING", label: "Pending" },
+  { value: "PROCESSING", label: "Processing" },
+  { value: "PROCESSED", label: "Processed" },
+  { value: "REVIEWED", label: "Reviewed" },
+  { value: "ARCHIVED", label: "Archived" },
+]
 
 export function EventFiltersComponent({ currentFilters }: EventFiltersProps) {
   const router = useRouter()
@@ -28,30 +46,25 @@ export function EventFiltersComponent({ currentFilters }: EventFiltersProps) {
 
   return (
     <div className="flex space-x-2">
-      <select 
-        className="flex h-9 w-40 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+      <Combobox
+        options={severityOptions}
         value={currentFilters.severity || ''}
-        onChange={(e) => updateFilter('severity', e.target.value)}
-      >
-        <option value="">All Severities</option>
-        <option value="LOW">Low</option>
-        <option value="MEDIUM">Medium</option>
-        <option value="HIGH">High</option>
-        <option value="CRITICAL">Critical</option>
-      </select>
+        onValueChange={(value) => updateFilter('severity', value)}
+        placeholder="All Severities"
+        searchPlaceholder="Search severity..."
+        className="w-40"
+        displaySearch={false}
+      />
       
-      <select 
-        className="flex h-9 w-40 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+      <Combobox
+        options={statusOptions}
         value={currentFilters.status || ''}
-        onChange={(e) => updateFilter('status', e.target.value)}
-      >
-        <option value="">All Statuses</option>
-        <option value="PENDING">Pending</option>
-        <option value="PROCESSING">Processing</option>
-        <option value="PROCESSED">Processed</option>
-        <option value="REVIEWED">Reviewed</option>
-        <option value="ARCHIVED">Archived</option>
-      </select>
+        onValueChange={(value) => updateFilter('status', value)}
+        placeholder="All Statuses"
+        searchPlaceholder="Search status..."
+        className="w-40"
+        displaySearch={false}
+      />
     </div>
   )
 }

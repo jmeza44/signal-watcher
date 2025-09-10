@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
+import { Combobox, ComboboxOption } from '@/components/ui/combobox'
 import { Plus, Trash2, ArrowLeft, Save, Loader2 } from 'lucide-react'
 import { apiClient } from '@/lib/api-client'
 import type { WatchList, CreateWatchListRequest } from '@/types/api'
@@ -20,13 +21,13 @@ interface WatchListFormProps {
   mode: 'create' | 'edit'
 }
 
-const TERM_TYPES = [
+const TERM_TYPES: ComboboxOption[] = [
   { value: 'KEYWORD', label: 'Keyword' },
   { value: 'DOMAIN', label: 'Domain' },
   { value: 'EMAIL', label: 'Email' },
   { value: 'BRAND', label: 'Brand' },
   { value: 'REGEX', label: 'Regex' },
-] as const
+]
 
 export function WatchListForm({ initialData, mode }: WatchListFormProps) {
   const router = useRouter()
@@ -216,17 +217,15 @@ export function WatchListForm({ initialData, mode }: WatchListFormProps) {
                   />
                 </div>
                 <div className="w-32">
-                  <select
+                  <Combobox
+                    options={TERM_TYPES}
                     value={term.termType}
-                    onChange={(e) => updateTerm(index, 'termType', e.target.value)}
-                    className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {TERM_TYPES.map((type) => (
-                      <option key={type.value} value={type.value}>
-                        {type.label}
-                      </option>
-                    ))}
-                  </select>
+                    onValueChange={(value) => updateTerm(index, 'termType', value)}
+                    placeholder="Select type"
+                    searchPlaceholder="Search type..."
+                    className="w-full"
+                    displaySearch={false}
+                  />
                 </div>
                 <Button
                   type="button"
