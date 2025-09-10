@@ -1,0 +1,78 @@
+import type {
+  ApiResponse,
+  WatchList,
+  CreateWatchListRequest,
+  WatchTerm,
+  CreateWatchTermRequest,
+  Event,
+  HealthCheckResponse,
+} from '@/types/api';
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+
+class ApiClient {
+  private baseUrl: string;
+
+  constructor(baseUrl: string = API_BASE_URL) {
+    this.baseUrl = baseUrl;
+  }
+
+  private async request<T>(
+    endpoint: string,
+    options: RequestInit = {}
+  ): Promise<T> {
+    const url = `${this.baseUrl}${endpoint}`;
+    
+    const config: RequestInit = {
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+      ...options,
+    };
+
+    const response = await fetch(url, config);
+
+    if (!response.ok) {
+      throw new Error(`API Error: ${response.status} ${response.statusText}`);
+    }
+
+    return response.json();
+  }
+
+  // Health check
+  async healthCheck(): Promise<HealthCheckResponse> {
+    return this.request('/health');
+  }
+
+  // Watch lists
+  async getWatchLists(): Promise<ApiResponse<WatchList[]>> {
+    return this.request('/api/watch-lists');
+  }
+
+  async createWatchList(data: CreateWatchListRequest): Promise<ApiResponse<WatchList>> {
+    return this.request('/api/watch-lists', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  // Events
+  async getEvents(): Promise<ApiResponse<Event[]>> {
+    return this.request('/api/events');
+  }
+
+  // Watch terms
+  async getWatchTerms(): Promise<ApiResponse<WatchTerm[]>> {
+    return this.request('/api/watch-term');
+  }
+
+  async createWatchTerm(data: CreateWatchTermRequest): Promise<ApiResponse<WatchTerm>> {
+    return this.request('/api/watch-term', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+}
+
+export const apiClient = new ApiClient();
