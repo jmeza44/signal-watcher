@@ -1,16 +1,20 @@
-import { FastifyInstance, FastifyPluginAsync } from "fastify";
+import { FastifyInstance, FastifyPluginAsync } from 'fastify';
 
-const indexRoute: FastifyPluginAsync = async (fastify: FastifyInstance) => {
-  fastify.get("/", async function () {
+const rootRoutesPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
+  // Register the root route
+  fastify.get('/', async (request, reply) => {
     return {
-      status: "ok",
-      service: "signal-watcher-api",
-      version: "1.0.0",
-      timestamp: new Date().toISOString(),
-      uptime: process.uptime(),
-      environment: process.env.NODE_ENV || "development",
+      success: true,
+      data: {
+        service: 'signal-watcher-api',
+        version: '1.0.0',
+        timestamp: new Date().toISOString(),
+        uptime: process.uptime(),
+        environment: process.env.NODE_ENV || 'development',
+      },
+      message: 'API is running successfully'
     };
   });
 };
 
-export default indexRoute;
+export default rootRoutesPlugin;

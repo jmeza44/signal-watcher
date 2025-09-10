@@ -1,7 +1,7 @@
 import { FastifyInstance, FastifyPluginAsync } from 'fastify';
 
-const healthRoute: FastifyPluginAsync = async (fastify: FastifyInstance, opts) => {
-  fastify.get('/health', async function (request, reply) {
+const healthPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => {
+  fastify.get('/', async function (request, reply) {
     // Health check including database connectivity
     try {
       // Test database connection
@@ -30,4 +30,4 @@ const healthRoute: FastifyPluginAsync = async (fastify: FastifyInstance, opts) =
   });
 };
 
-export default healthRoute;
+export default healthPlugin;

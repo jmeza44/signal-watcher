@@ -9,6 +9,7 @@ export interface CorrelationContext {
 export interface ApiResponse<T = unknown> {
   success: boolean;
   data?: T;
+  message?: string;
   error?: {
     code: string;
     message: string;
@@ -23,6 +24,7 @@ export interface ApiResponse<T = unknown> {
       total: number;
       totalPages: number;
     };
+    [key: string]: unknown;
   };
 }
 
