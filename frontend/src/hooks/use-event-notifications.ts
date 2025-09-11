@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useCallback } from 'react'
-import { toast } from 'sonner'
 import type { EventFilters } from '@/types/api'
 
 export interface EventNotification {
@@ -38,14 +37,6 @@ export function useEventNotifications() {
     }
     
     setNotifications(prev => [...prev, notification].slice(-5)) // Keep last 5 notifications
-
-    // Show toast for critical/high severity events
-    if (['HIGH', 'CRITICAL'].includes(eventData.severity)) {
-      toast.error(`${eventData.severity} Event: ${eventData.title}`, {
-        description: `Detected ${eventData.matchCount} matches - Requires attention`,
-        duration: 10000, // 10 seconds for critical events
-      })
-    }
 
     // Auto-remove notification after timeout
     const timeout = ['HIGH', 'CRITICAL'].includes(eventData.severity) ? 8000 : 5000
