@@ -5,6 +5,7 @@ import { Search } from "lucide-react"
 
 import { Input } from "@/components/ui/input"
 import { SidebarTrigger } from "@/components/ui/sidebar"
+import { ThemeToggle } from "@/components/theme-toggle"
 
 interface AppHeaderProps {
   title?: string
@@ -27,6 +28,9 @@ export function AppHeader({ title = "Dashboard" }: AppHeaderProps) {
             className="pl-8"
           />
         </div>
+        
+        {/* Theme Toggle */}
+        <ThemeToggle />
       </div>
     </header>
   )

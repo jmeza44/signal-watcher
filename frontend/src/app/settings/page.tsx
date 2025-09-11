@@ -1,10 +1,14 @@
 import { AppLayout } from "@/components/layout/app-layout"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { ThemeSettings } from "@/components/settings/theme-settings"
 
 export default function SettingsPage() {
   return (
     <AppLayout title="Settings">
       <div className="space-y-6">
+        {/* Theme Settings */}
+        <ThemeSettings />
+        
         <div className="grid gap-6 lg:grid-cols-2">
           <Card>
             <CardHeader>

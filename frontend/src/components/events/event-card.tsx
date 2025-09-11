@@ -32,11 +32,11 @@ function getSeverityColor(severity: Event["severity"]) {
 function getMatchHeatMapStyle(matchCount: number): string {
   if (matchCount === 0) return "";
   if (matchCount <= 2)
-    return "bg-yellow-50 border-yellow-200 hover:bg-yellow-100";
+    return "bg-yellow-50 border-yellow-200 hover:bg-yellow-100 dark:bg-yellow-900/15 dark:border-yellow-700 dark:hover:bg-yellow-800/15";
   if (matchCount <= 5)
-    return "bg-orange-50 border-orange-200 hover:bg-orange-100";
-  if (matchCount <= 10) return "bg-red-50 border-red-200 hover:bg-red-100";
-  return "bg-purple-50 border-purple-200 hover:bg-purple-100";
+    return "bg-orange-50 border-orange-200 hover:bg-orange-100 dark:bg-orange-900/15 dark:border-orange-700 dark:hover:bg-orange-800/15";
+  if (matchCount <= 10) return "bg-red-50 border-red-200 hover:bg-red-100 dark:bg-red-900/15 dark:border-red-700 dark:hover:bg-red-800/15";
+  return "bg-purple-50 border-purple-200 hover:bg-purple-100 dark:bg-purple-900/15 dark:border-purple-700 dark:hover:bg-purple-800/15";
 }
 
 export function EventCard({ event, isNew = false }: EventCardProps) {
@@ -65,7 +65,7 @@ export function EventCard({ event, isNew = false }: EventCardProps) {
             {animate && (
               <Badge
                 variant="default"
-                className="absolute top-6 right-4 text-xs ml-2 bg-blue-500 animate-pulse"
+                className="absolute top-6 right-4 text-xs ml-2 bg-blue-500 animate-pulse dark:text-white"
               >
                 New
               </Badge>
