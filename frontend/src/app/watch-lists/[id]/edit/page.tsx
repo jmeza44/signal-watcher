@@ -17,7 +17,7 @@ export default async function EditWatchListPage({ params }: EditWatchListPagePro
     const response = await apiClient.getWatchListById(id)
     watchList = response.data
   } catch (error) {
-    console.error('Error fetching watch list:', error)
+    console.error(`[${new Date().toLocaleTimeString()}] [EditWatchListPage] Error fetching watch list:`, error)
     notFound()
   }
 

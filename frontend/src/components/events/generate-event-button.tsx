@@ -16,7 +16,7 @@ export function GenerateEventButton() {
       await apiClient.generateEvent()
       router.refresh()
     } catch (error) {
-      console.error('Failed to generate event:', error)
+      console.error(`[${new Date().toLocaleTimeString()}] [GenerateEventButton] Failed to generate event:`, error)
     } finally {
       setIsGenerating(false)
     }

@@ -23,7 +23,7 @@ export default async function WatchListsPage() {
     watchLists = response.data;
   } catch (err) {
     error = err instanceof Error ? err.message : "Failed to fetch watch lists";
-    console.error("Error fetching watch lists:", err);
+    console.error(`[${new Date().toLocaleTimeString()}] [WatchListsPage] Error fetching watch lists:`, err);
   }
 
   return (

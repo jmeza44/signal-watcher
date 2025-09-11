@@ -112,7 +112,7 @@ export function WatchListForm({ initialData, mode }: WatchListFormProps) {
 
         router.push('/watch-lists')
       } catch (error) {
-        console.error('Error saving watch list:', error)
+        console.error(`[${new Date().toLocaleTimeString()}] [WatchListForm] Error saving watch list:`, error)
         setErrors({ submit: 'Failed to save watch list. Please try again.' })
       }
     })

@@ -29,7 +29,7 @@ export function DeleteWatchListButton({ watchListId, watchListName }: DeleteWatc
         await apiClient.deleteWatchList(watchListId)
         router.refresh() // Refresh the page to show updated list
       } catch (error) {
-        console.error('Error deleting watch list:', error)
+        console.error(`[${new Date().toLocaleTimeString()}] [DeleteWatchListButton] Error deleting watch list:`, error)
         // You could add toast notification here
       } finally {
         setIsConfirming(false)

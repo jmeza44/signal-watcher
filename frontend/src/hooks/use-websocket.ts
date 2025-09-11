@@ -2,10 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { 
-  connectSocket, 
-  disconnectSocket, 
-  setEventFilters, 
-  sendPing, 
+  setEventFilters,
   onConnectionChange, 
   getReconnectInfo, 
   manualReconnect,
@@ -30,31 +27,6 @@ export function useWebSocket() {
   }, [])
 
   useEffect(() => {
-    const initSocket = async () => {
-      try {
-        const socket = await connectSocket()
-        socketRef.current = socket
-
-        // Handle incoming WebSocket messages
-        socket.onmessage = (event) => {
-          try {
-            const parsedMessage: WebSocketMessage = JSON.parse(event.data)
-            
-            if (parsedMessage.type === 'welcome') {
-              setClientId(parsedMessage.clientId)
-              console.log('WebSocket welcome:', parsedMessage.message)
-            }
-          } catch (error) {
-            console.error('Failed to parse WebSocket message:', error)
-          }
-        }
-
-      } catch (error) {
-        setConnectionError(error instanceof Error ? error.message : 'Failed to connect')
-        setIsConnected(false)
-      }
-    }
-
     // Set up connection state listener
     const unsubscribe = onConnectionChange((connected, error) => {
       setIsConnected(connected)
@@ -62,13 +34,36 @@ export function useWebSocket() {
       setReconnectInfo(getReconnectInfo())
       
       if (connected) {
-        socketRef.current = getSocket()
+        const socket = getSocket()
+        socketRef.current = socket
+        
+        // Set up message handler for welcome messages
+        if (socket) {
+          const handleMessage = (event: MessageEvent) => {
+            try {
+              const parsedMessage: WebSocketMessage = JSON.parse(event.data)
+              
+              if (parsedMessage.type === 'welcome') {
+                setClientId(parsedMessage.clientId)
+                console.debug(`[${new Date().toLocaleTimeString()}] [useWebSocket] WebSocket welcome:`, parsedMessage.message)
+              }
+            } catch (error) {
+              console.error(`[${new Date().toLocaleTimeString()}] [useWebSocket] Failed to parse WebSocket message:`, error)
+            }
+          }
+
+          socket.addEventListener('message', handleMessage)
+          
+          // Clean up the message listener when connection changes
+          return () => {
+            socket.removeEventListener('message', handleMessage)
+          }
+        }
       } else {
         setClientId(null)
+        socketRef.current = null
       }
     })
-
-    initSocket()
 
     // Update reconnect info periodically
     const intervalId = setInterval(() => {
@@ -78,18 +73,11 @@ export function useWebSocket() {
     return () => {
       unsubscribe()
       clearInterval(intervalId)
-      disconnectSocket()
-      setIsConnected(false)
-      setClientId(null)
     }
-  }, [])
+  }, []) // Empty dependency array is correct here
 
   const updateFilters = useCallback((filters: EventFilters) => {
     setEventFilters(filters)
-  }, [])
-
-  const ping = useCallback(() => {
-    sendPing()
   }, [])
 
   return {
@@ -99,7 +87,6 @@ export function useWebSocket() {
     reconnectInfo,
     manualReconnect: handleManualReconnect,
     updateFilters,
-    ping,
     socket: socketRef.current
   }
 }
@@ -121,7 +108,7 @@ export function useEventUpdates(onNewEvent?: (event: NewEventMessage['data']) =>
           onNewEvent?.(parsedMessage.data)
         }
       } catch (error) {
-        console.error('Failed to parse WebSocket message:', error)
+        console.error(`[${new Date().toLocaleTimeString()}] [useEventUpdates] Failed to parse WebSocket message:`, error)
       }
     }
 
@@ -130,7 +117,7 @@ export function useEventUpdates(onNewEvent?: (event: NewEventMessage['data']) =>
     return () => {
       socket.removeEventListener('message', handleMessage)
     }
-  }, [socket, onNewEvent])
+  }, [socket, onNewEvent]) // Removed isConnected from dependencies
 
   return { latestEvent }
 }

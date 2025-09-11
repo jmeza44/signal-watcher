@@ -22,7 +22,8 @@ export const onConnectionChange = (listener: (connected: boolean, error?: string
   }
 }
 
-const notifyConnectionChange = (connected: boolean, error?: string) => {
+function notifyConnectionChange(connected: boolean, error?: string) {
+  console.debug(`[${new Date().toLocaleTimeString()}] [websocket-client] notifying connection change:`, { connected, error, listenersCount: connectionListeners.length })
   connectionListeners.forEach(listener => listener(connected, error))
 }
 
@@ -41,11 +42,11 @@ const attemptReconnect = () => {
   reconnectAttempts++
   const delay = getReconnectDelay(reconnectAttempts - 1)
   
-  console.log(`Attempting to reconnect in ${Math.round(delay)}ms... (${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS})`)
+  console.debug(`[${new Date().toLocaleTimeString()}] [websocket-client] Attempting to reconnect in ${Math.round(delay)}ms... (${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS})`)
   
   reconnectTimer = setTimeout(() => {
     connectSocket().catch((error) => {
-      console.error('Reconnection attempt failed:', error)
+      console.error(`[${new Date().toLocaleTimeString()}] [websocket-client] Reconnection attempt failed:`, error)
       if (reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
         attemptReconnect()
       } else {
@@ -86,19 +87,26 @@ export const manualReconnect = (): Promise<WebSocket> => {
 }
 
 export const connectSocket = (): Promise<WebSocket> => {
+  console.debug(`[${new Date().toLocaleTimeString()}] [websocket-client] connectSocket called - current socket state:`, socket?.readyState)
+  
   return new Promise((resolve, reject) => {
     if (socket && socket.readyState === WebSocket.OPEN) {
+      console.debug(`[${new Date().toLocaleTimeString()}] [websocket-client] Socket already open, resolving existing socket`)
       resolve(socket)
       return
     }
 
-    // Connect to the native WebSocket endpoint
+    isManualDisconnect = false
+    
     const wsUrl = `${WS_URL}/api/events/updates`.replace('http', 'ws')
-    socket = new WebSocket(wsUrl)
+    console.debug(`[${new Date().toLocaleTimeString()}] [websocket-client] Creating new WebSocket connection to:`, wsUrl)
+    const newSocket = new WebSocket(wsUrl)
 
-    socket.onopen = () => {
-      console.log('Connected to events WebSocket server')
-      reconnectAttempts = 0 // Reset on successful connection
+    newSocket.onopen = () => {
+      console.debug(`[${new Date().toLocaleTimeString()}] [websocket-client] WebSocket onopen - Connected to events WebSocket server`)
+      socket = newSocket
+      console.debug(`[${new Date().toLocaleTimeString()}] [websocket-client] Updated global socket reference, new state:`, socket?.readyState)
+      reconnectAttempts = 0
       isManualDisconnect = false
       
       if (reconnectTimer) {
@@ -107,29 +115,36 @@ export const connectSocket = (): Promise<WebSocket> => {
       }
       
       notifyConnectionChange(true)
-      resolve(socket!)
+      resolve(socket)
     }
 
-    socket.onerror = (error) => {
-      console.error('WebSocket connection error:', error)
+    newSocket.onerror = (error) => {
+      console.error(`[${new Date().toLocaleTimeString()}] [websocket-client] WebSocket onerror - connection error:`, error)
       notifyConnectionChange(false, 'Connection error')
       reject(new Error('Failed to connect to WebSocket'))
     }
 
-    socket.onclose = (event) => {
-      console.log('WebSocket connection closed', event.code, event.reason)
+    newSocket.onclose = (event) => {
+      console.debug(`[${new Date().toLocaleTimeString()}] [websocket-client] WebSocket onclose - connection closed`, { code: event.code, reason: event.reason, wasClean: event.wasClean })
       notifyConnectionChange(false, 'Connection closed')
-      socket = null
       
-      // Only attempt auto-reconnect if it wasn't a manual disconnect
+      if (socket === newSocket) {
+        socket = null
+        console.debug(`[${new Date().toLocaleTimeString()}] [websocket-client] Cleared global socket reference`)
+      }
+      
       if (!isManualDisconnect && event.code !== 1000) {
+        console.debug(`[${new Date().toLocaleTimeString()}] [websocket-client] Connection closed unexpectedly, attempting reconnect`)
         attemptReconnect()
+      } else {
+        console.debug(`[${new Date().toLocaleTimeString()}] [websocket-client] Connection closed manually or cleanly, not reconnecting`)
       }
     }
   })
 }
 
 export const disconnectSocket = (): void => {
+  console.debug(`[${new Date().toLocaleTimeString()}] [websocket-client] disconnectSocket called - current socket state:`, socket?.readyState)
   isManualDisconnect = true
   
   if (reconnectTimer) {
@@ -138,8 +153,21 @@ export const disconnectSocket = (): void => {
   }
   
   if (socket) {
-    socket.close()
-    socket = null
+    try {
+      if (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING) {
+        console.debug(`[${new Date().toLocaleTimeString()}] [websocket-client] Closing WebSocket connection`)
+        socket.close(1000, 'Manual disconnect')
+      } else {
+        console.debug(`[${new Date().toLocaleTimeString()}] [websocket-client] WebSocket already closed or closing, skipping close()`)
+      }
+    } catch (error) {
+      console.warn(`[${new Date().toLocaleTimeString()}] [websocket-client] Error closing WebSocket:`, error)
+    } finally {
+      socket = null
+      notifyConnectionChange(false, 'Manually disconnected')
+    }
+  } else {
+    console.debug(`[${new Date().toLocaleTimeString()}] [websocket-client] No socket to disconnect`)
   }
 }
 
@@ -190,17 +218,14 @@ export interface EventFilters {
 
 export const setEventFilters = (filters: EventFilters): void => {
   if (socket && socket.readyState === WebSocket.OPEN) {
-    socket.send(JSON.stringify({
+    const message = {
       type: 'set_filters',
-      filters
-    }))
-  }
-}
-
-export const sendPing = (): void => {
-  if (socket && socket.readyState === WebSocket.OPEN) {
-    socket.send(JSON.stringify({
-      type: 'ping'
-    }))
+      filters,
+      timestamp: new Date().toISOString()
+    }
+    socket.send(JSON.stringify(message))
+    console.debug(`[${new Date().toLocaleTimeString()}] [websocket-client] Sent filters to server:`, filters)
+  } else {
+    console.warn(`[${new Date().toLocaleTimeString()}] [websocket-client] Cannot send filters - WebSocket not connected`)
   }
 }

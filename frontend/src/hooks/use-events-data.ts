@@ -24,7 +24,7 @@ export function useEventsData(filters: EventFilters) {
       setPagination(response.meta.pagination)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch events')
-      console.error('Error fetching events:', err)
+      console.error(`[${new Date().toLocaleTimeString()}] [useEventsData] Error fetching events:`, err)
     } finally {
       setLoading(false)
     }
