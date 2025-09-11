@@ -10,9 +10,11 @@ import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Combobox, ComboboxOption } from '@/components/ui/combobox'
-import { Plus, Trash2, ArrowLeft, Save, Loader2 } from 'lucide-react'
+import { Plus, Trash2, ArrowLeft, Save, Loader2, Info, HelpCircle } from 'lucide-react'
 import { apiClient } from '@/lib/api-client'
 import type { WatchList, CreateWatchListRequest } from '@/types/api'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 
 interface WatchTermForm {
   term: string
@@ -31,6 +33,41 @@ const TERM_TYPES: ComboboxOption[] = [
   { value: 'BRAND', label: 'Brand' },
   { value: 'REGEX', label: 'Regex' },
 ]
+
+// Helper functions for term guidance
+const getTermPlaceholder = (termType: WatchTermForm['termType']): string => {
+  switch (termType) {
+    case 'KEYWORD':
+      return 'e.g., "product launch", "security incident"'
+    case 'DOMAIN':
+      return 'e.g., competitor.com, news-site.org'
+    case 'EMAIL':
+      return 'e.g., info@company.com, support@domain.com'
+    case 'BRAND':
+      return 'e.g., "YourBrand", "Company Name"'
+    case 'REGEX':
+      return 'e.g., \\b\\d{3}-\\d{2}-\\d{4}\\b'
+    default:
+      return 'Enter term to watch'
+  }
+}
+
+const getTermTypeDescription = (termType: WatchTermForm['termType']): string => {
+  switch (termType) {
+    case 'KEYWORD':
+      return 'Matches general text and phrases. Use quotes for exact phrases.'
+    case 'DOMAIN':
+      return 'Matches website domains and subdomains. Include full domain name.'
+    case 'EMAIL':
+      return 'Matches email addresses. Use * for wildcards (e.g., *@domain.com).'
+    case 'BRAND':
+      return 'Matches brand names with intelligent variation detection.'
+    case 'REGEX':
+      return 'Advanced pattern matching using regular expressions. Requires regex knowledge.'
+    default:
+      return 'Select a term type to see specific guidance.'
+  }
+}
 
 export function WatchListForm({ initialData, mode }: WatchListFormProps) {
   const router = useRouter()
@@ -65,19 +102,69 @@ export function WatchListForm({ initialData, mode }: WatchListFormProps) {
     const updatedTerms = [...terms]
     updatedTerms[index] = { ...updatedTerms[index], [field]: value }
     setTerms(updatedTerms)
+    
+    // Clear specific term validation error when user starts typing or changes type
+    if (errors[`term_${index}`]) {
+      const newErrors = { ...errors }
+      delete newErrors[`term_${index}`]
+      setErrors(newErrors)
+    }
   }
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {}
 
+    // Validate name
     if (!formData.name.trim()) {
       newErrors.name = 'Name is required'
+    } else if (formData.name.trim().length < 3) {
+      newErrors.name = 'Name must be at least 3 characters long'
+    } else if (formData.name.trim().length > 100) {
+      newErrors.name = 'Name must be less than 100 characters'
     }
 
+    // Validate terms
     const validTerms = terms.filter(term => term.term.trim())
     if (validTerms.length === 0) {
-      newErrors.terms = 'At least one term is required'
+      newErrors.terms = 'At least one valid term is required'
     }
+
+    // Check for duplicate terms (based on database constraint: unique [term, watchListId])
+    const termCounts = new Map<string, number>()
+    validTerms.forEach(term => {
+      const key = term.term.trim().toLowerCase()
+      termCounts.set(key, (termCounts.get(key) || 0) + 1)
+    })
+
+    const duplicateTerms = Array.from(termCounts.entries()).filter(([, count]) => count > 1)
+    if (duplicateTerms.length > 0) {
+      newErrors.terms = `Duplicate terms found: ${duplicateTerms.map(([term]) => `"${term}"`).join(', ')}. Each term can only appear once per watch list.`
+    }
+
+    // Validate individual terms
+    terms.forEach((term, index) => {
+      if (term.term.trim()) {
+        // Basic validation for different term types
+        if (term.termType === 'EMAIL' && term.term.includes('@')) {
+          const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+          const hasWildcard = term.term.includes('*')
+          if (!hasWildcard && !emailPattern.test(term.term)) {
+            newErrors[`term_${index}`] = 'Invalid email format'
+          }
+        } else if (term.termType === 'DOMAIN') {
+          const domainPattern = /^[a-zA-Z0-9][a-zA-Z0-9-]*[a-zA-Z0-9]*\.([a-zA-Z]{2,}|[a-zA-Z]{2,}\.[a-zA-Z]{2,})$/
+          if (!domainPattern.test(term.term)) {
+            newErrors[`term_${index}`] = 'Invalid domain format (e.g., example.com)'
+          }
+        } else if (term.termType === 'REGEX') {
+          try {
+            new RegExp(term.term)
+          } catch {
+            newErrors[`term_${index}`] = 'Invalid regex pattern'
+          }
+        }
+      }
+    })
 
     setErrors(newErrors)
     return Object.keys(newErrors).length === 0
@@ -132,6 +219,14 @@ export function WatchListForm({ initialData, mode }: WatchListFormProps) {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
+        {/* Info Alert */}
+        <Alert>
+          <Info className="h-4 w-4" />
+          <AlertDescription>
+            Watch lists monitor specific terms across various sources. Each watch list can contain multiple terms 
+            of different types (keywords, domains, emails, brands, or regex patterns). Watch lists must have unique names.
+          </AlertDescription>
+        </Alert>
         {/* Basic Information */}
         <Card>
           <CardHeader>
@@ -142,46 +237,96 @@ export function WatchListForm({ initialData, mode }: WatchListFormProps) {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="name">
-                Name *
-              </Label>
+              <div className="flex items-center gap-2">
+                <Label htmlFor="name">
+                  Name *
+                </Label>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Choose a unique, descriptive name for your watch list.<br />
+                    Names must be unique across all watch lists.</p>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
               <Input
                 id="name"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                placeholder="Enter watch list name"
+                placeholder="e.g., Company Brand Monitor, Competitor Analysis, Security Alerts"
                 className={errors.name ? 'border-red-500' : ''}
               />
               {errors.name && (
                 <p className="text-sm text-red-500">{errors.name}</p>
               )}
+              <p className="text-xs text-muted-foreground">
+                Choose a descriptive name that clearly identifies the purpose of this watch list.
+              </p>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="description">
-                Description
-              </Label>
+              <div className="flex items-center gap-2">
+                <Label htmlFor="description">
+                  Description
+                </Label>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Optional description to explain the purpose<br />
+                    and scope of this watch list.</p>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
               <Textarea
                 id="description"
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                placeholder="Enter description (optional)"
+                placeholder="e.g., Monitor mentions of our brand across social media and news sites, Track competitor product launches and announcements"
                 rows={3}
+                maxLength={500}
               />
+              <div className="flex justify-between items-center">
+                <p className="text-xs text-muted-foreground">
+                  Describe what this watch list monitors and its intended purpose.
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {formData.description.length}/500
+                </p>
+              </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id="isActive"
-                checked={formData.isActive}
-                onCheckedChange={(checked) => setFormData({ ...formData, isActive: checked === true })}
-              />
-              <Label htmlFor="isActive" className="cursor-pointer">
-                Active
-              </Label>
-              <Badge variant={formData.isActive ? "default" : "secondary"}>
-                {formData.isActive ? "ACTIVE" : "INACTIVE"}
-              </Badge>
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="isActive"
+                  checked={formData.isActive}
+                  onCheckedChange={(checked) => setFormData({ ...formData, isActive: checked === true })}
+                />
+                <Label htmlFor="isActive" className="cursor-pointer">
+                  Active
+                </Label>
+                <Badge variant={formData.isActive ? "default" : "secondary"}>
+                  {formData.isActive ? "ACTIVE" : "INACTIVE"}
+                </Badge>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Active watch lists continuously monitor for events.<br />
+                    Inactive watch lists are paused and won&apos;t generate new events.</p>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {formData.isActive 
+                  ? "This watch list will actively monitor for matching events." 
+                  : "This watch list is paused and will not monitor for events."}
+              </p>
             </div>
           </CardContent>
         </Card>
@@ -191,9 +336,24 @@ export function WatchListForm({ initialData, mode }: WatchListFormProps) {
           <CardHeader>
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle>Watch Terms</CardTitle>
+                <div className="flex items-center gap-2">
+                  <CardTitle>Watch Terms</CardTitle>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent className="max-w-sm">
+                      <p>Watch terms define what to monitor. Each term has a type:<br />
+                      • <strong>Keyword</strong>: General text matching<br />
+                      • <strong>Domain</strong>: Website domains (e.g., example.com)<br />
+                      • <strong>Email</strong>: Email addresses<br />
+                      • <strong>Brand</strong>: Brand names and variations<br />
+                      • <strong>Regex</strong>: Regular expression patterns</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
                 <CardDescription>
-                  Add terms to monitor for this watch list
+                  Add terms to monitor for this watch list. At least one term is required.
                 </CardDescription>
               </div>
               <Button type="button" variant="outline" size="sm" onClick={addTerm}>
@@ -203,39 +363,63 @@ export function WatchListForm({ initialData, mode }: WatchListFormProps) {
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
+            {/* Term Type Examples */}
+            <Alert>
+              <Info className="h-4 w-4" />
+              <AlertDescription>
+                <strong>Term Examples:</strong><br />
+                <strong>Keyword:</strong> &quot;product launch&quot;, &quot;data breach&quot;<br />
+                <strong>Domain:</strong> competitor.com, news-site.org<br />
+                <strong>Email:</strong> info@company.com, support@*<br />
+                <strong>Brand:</strong> &quot;YourBrand&quot;, &quot;Your Company&quot;<br />
+                <strong>Regex:</strong> \b\d{3}-\d{2}-\d{4}\b (SSN pattern)
+              </AlertDescription>
+            </Alert>
+            
             {errors.terms && (
-              <p className="text-sm text-red-500">{errors.terms}</p>
+              <Alert variant="destructive">
+                <AlertDescription>{errors.terms}</AlertDescription>
+              </Alert>
             )}
             
             {terms.map((term, index) => (
-              <div key={index} className="flex gap-3 items-start">
-                <div className="flex-1 space-y-2">
-                  <Input
-                    value={term.term}
-                    onChange={(e) => updateTerm(index, 'term', e.target.value)}
-                    placeholder="Enter term to watch"
-                  />
+              <div key={index} className="space-y-2">
+                <div className="flex gap-3 items-start">
+                  <div className="flex-1 space-y-1">
+                    <Input
+                      value={term.term}
+                      onChange={(e) => updateTerm(index, 'term', e.target.value)}
+                      placeholder={getTermPlaceholder(term.termType)}
+                      className={errors[`term_${index}`] ? 'border-red-500' : ''}
+                    />
+                    {errors[`term_${index}`] && (
+                      <p className="text-sm text-red-500">{errors[`term_${index}`]}</p>
+                    )}
+                  </div>
+                  <div className="w-32">
+                    <Combobox
+                      options={TERM_TYPES}
+                      value={term.termType}
+                      onValueChange={(value) => updateTerm(index, 'termType', value)}
+                      placeholder="Select type"
+                      searchPlaceholder="Search type..."
+                      className="w-full"
+                      displaySearch={false}
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => removeTerm(index)}
+                    disabled={terms.length <= 1}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
                 </div>
-                <div className="w-32">
-                  <Combobox
-                    options={TERM_TYPES}
-                    value={term.termType}
-                    onValueChange={(value) => updateTerm(index, 'termType', value)}
-                    placeholder="Select type"
-                    searchPlaceholder="Search type..."
-                    className="w-full"
-                    displaySearch={false}
-                  />
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => removeTerm(index)}
-                  disabled={terms.length <= 1}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <p className="text-xs text-muted-foreground ml-0">
+                  {getTermTypeDescription(term.termType)}
+                </p>
               </div>
             ))}
           </CardContent>
@@ -243,12 +427,22 @@ export function WatchListForm({ initialData, mode }: WatchListFormProps) {
 
         {/* Submit */}
         {errors.submit && (
-          <Card className="border-red-200 bg-red-50">
-            <CardContent className="pt-6">
-              <p className="text-red-700">{errors.submit}</p>
-            </CardContent>
-          </Card>
+          <Alert variant="destructive">
+            <AlertDescription>{errors.submit}</AlertDescription>
+          </Alert>
         )}
+
+        {/* Pro Tips */}
+        <Alert>
+          <Info className="h-4 w-4" />
+          <AlertDescription>
+            <strong>Pro Tips:</strong><br />
+            • Start with broad terms and refine based on results<br />
+            • Use multiple term types for comprehensive monitoring<br />
+            • Regex patterns are powerful but require careful testing<br />
+            • Consider creating separate watch lists for different use cases
+          </AlertDescription>
+        </Alert>
 
         <div className="flex justify-end gap-3">
           <Button type="button" variant="outline" onClick={() => router.back()}>
