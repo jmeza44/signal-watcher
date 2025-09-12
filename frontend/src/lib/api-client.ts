@@ -5,6 +5,7 @@ import type {
   WatchTerm,
   CreateWatchTermRequest,
   Event,
+  EventWithMatches,
   EventsResponse,
   EventFilters,
   HealthCheckResponse,
@@ -97,6 +98,10 @@ class ApiClient {
   }
 
   async getEventById(id: string): Promise<ApiResponse<Event>> {
+    return this.request(`/api/events/${id}`);
+  }
+
+  async getEventWithMatches(id: string): Promise<ApiResponse<EventWithMatches>> {
     return this.request(`/api/events/${id}`);
   }
 

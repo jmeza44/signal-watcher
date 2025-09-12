@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   Card,
   CardContent,
@@ -51,59 +52,61 @@ export function EventCard({ event, isNew = false }: EventCardProps) {
   }, [isNew]);
 
   const baseClasses =
-    "relative cursor-pointer hover:shadow-md transition-shadow flex flex-col";
+    "relative cursor-pointer hover:shadow-md transition-shadow flex flex-col h-full";
   const heatMapClasses = getMatchHeatMapStyle(event.matchCount);
 
   return (
-    <Card className={`${baseClasses} ${heatMapClasses}`}>
-      <CardHeader className="pb-3 flex-initial">
-        <div className="space-y-2">
-          <div className="flex items-start justify-between">
-            <CardTitle className="text-base leading-tight line-clamp-2 flex-1">
-              {event.title}
-            </CardTitle>
-            {animate && (
-              <Badge
-                variant="default"
-                className="absolute top-6 right-4 text-xs ml-2 bg-blue-500 animate-pulse dark:text-white"
-              >
-                New
-              </Badge>
-            )}
+    <Link href={`/events/${event.id}`} className="block h-full">
+      <Card className={`${baseClasses} ${heatMapClasses}`}>
+        <CardHeader className="pb-3 flex-initial">
+          <div className="space-y-2">
+            <div className="flex items-start justify-between">
+              <CardTitle className="text-base leading-tight line-clamp-2 flex-1">
+                {event.title}
+              </CardTitle>
+              {animate && (
+                <Badge
+                  variant="default"
+                  className="absolute top-6 right-4 text-xs ml-2 bg-blue-500 animate-pulse dark:text-white"
+                >
+                  New
+                </Badge>
+              )}
+            </div>
+            <CardDescription className="text-sm line-clamp-3">
+              {event.description || "No description available"}
+            </CardDescription>
           </div>
-          <CardDescription className="text-sm line-clamp-3">
-            {event.description || "No description available"}
-          </CardDescription>
-        </div>
-        <div className="flex flex-wrap gap-2 pt-2">
-          <Badge variant={getSeverityColor(event.severity)} className="text-xs">
-            {event.severity}
-          </Badge>
-        </div>
-      </CardHeader>
-      <CardContent className="pt-0 flex-auto flex flex-col justify-end">
-        <div className="space-y-2 text-xs text-muted-foreground">
-          <div className="flex justify-between">
-            <span>
-              <strong>Source:</strong> {event.source}
-            </span>
-            {event.matchCount > 0 && (
+          <div className="flex flex-wrap gap-2 pt-2">
+            <Badge variant={getSeverityColor(event.severity)} className="text-xs">
+              {event.severity}
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent className="pt-0 flex-auto flex flex-col justify-end">
+          <div className="space-y-2 text-xs text-muted-foreground">
+            <div className="flex justify-between">
               <span>
-                <strong>{event.matchCount}</strong> match
-                {event.matchCount !== 1 ? "es" : ""}
+                <strong>Source:</strong> {event.source}
               </span>
-            )}
+              {event.matchCount > 0 && (
+                <span>
+                  <strong>{event.matchCount}</strong> match
+                  {event.matchCount !== 1 ? "es" : ""}
+                </span>
+              )}
+            </div>
+            <div className="flex justify-between gap-x-3 items-center">
+              <span className="flex-auto truncate" title={event.correlationId}>
+                <strong>ID:</strong> {event.correlationId}
+              </span>
+              <span className="flex-initial text-right w-max whitespace-nowrap">
+                {new Date(event.createdAt).toLocaleString()}
+              </span>
+            </div>
           </div>
-          <div className="flex justify-between gap-x-3 items-center">
-            <span className="flex-auto truncate" title={event.correlationId}>
-              <strong>ID:</strong> {event.correlationId}
-            </span>
-            <span className="flex-initial text-right w-max whitespace-nowrap">
-              {new Date(event.createdAt).toLocaleString()}
-            </span>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+    </Link>
   );
 }

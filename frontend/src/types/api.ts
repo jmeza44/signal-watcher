@@ -88,6 +88,24 @@ export interface Event {
   }>;
 }
 
+export interface EventWithMatches extends Omit<Event, 'matchedTerms'> {
+  matchedTerms: Array<{
+    id: string;
+    matchType: string;
+    confidence: number | null;
+    context: string | null;
+    term: {
+      id: string;
+      term: string;
+      termType: string;
+      watchList: {
+        id: string;
+        name: string;
+      };
+    };
+  }>;
+}
+
 export interface EventsResponse {
   success: boolean;
   data: Event[];

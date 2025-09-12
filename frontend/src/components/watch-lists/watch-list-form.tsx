@@ -206,16 +206,33 @@ export function WatchListForm({ initialData, mode }: WatchListFormProps) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-7xl mx-auto space-y-6">
       {/* Header */}
-      <div className="flex items-center gap-4">
-        <Button variant="outline" size="sm" onClick={() => router.back()}>
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          Back
-        </Button>
-        <h1 className="text-2xl font-bold">
-          {mode === 'create' ? 'Create Watch List' : 'Edit Watch List'}
-        </h1>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b">
+        <div className="flex items-center gap-4">
+          <Button variant="outline" size="sm" onClick={() => router.back()}>
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back
+          </Button>
+          <div>
+            <h1 className="text-2xl font-bold">
+              {mode === 'create' ? 'Create Watch List' : 'Edit Watch List'}
+            </h1>
+            <p className="text-muted-foreground mt-1">
+              {mode === 'create' 
+                ? 'Set up monitoring for specific terms and patterns across various sources.'
+                : 'Modify the configuration and terms for this watch list.'}
+            </p>
+          </div>
+        </div>
+        
+        {/* Quick Stats on wider screens */}
+        <div className="hidden lg:flex items-center gap-4 text-sm text-muted-foreground">
+          <div className="text-right">
+            <div className="font-medium">Terms: {terms.filter(t => t.term.trim()).length}</div>
+            <div>Status: {formData.isActive ? 'Active' : 'Inactive'}</div>
+          </div>
+        </div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -227,235 +244,266 @@ export function WatchListForm({ initialData, mode }: WatchListFormProps) {
             of different types (keywords, domains, emails, brands, or regex patterns). Watch lists must have unique names.
           </AlertDescription>
         </Alert>
-        {/* Basic Information */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Basic Information</CardTitle>
-            <CardDescription>
-              Configure the basic settings for your watch list
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <Label htmlFor="name">
-                  Name *
-                </Label>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help" />
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>Choose a unique, descriptive name for your watch list.<br />
-                    Names must be unique across all watch lists.</p>
-                  </TooltipContent>
-                </Tooltip>
-              </div>
-              <Input
-                id="name"
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                placeholder="e.g., Company Brand Monitor, Competitor Analysis, Security Alerts"
-                className={errors.name ? 'border-red-500' : ''}
-              />
-              {errors.name && (
-                <p className="text-sm text-red-500">{errors.name}</p>
-              )}
-              <p className="text-xs text-muted-foreground">
-                Choose a descriptive name that clearly identifies the purpose of this watch list.
-              </p>
-            </div>
 
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <Label htmlFor="description">
-                  Description
-                </Label>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help" />
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>Optional description to explain the purpose<br />
-                    and scope of this watch list.</p>
-                  </TooltipContent>
-                </Tooltip>
-              </div>
-              <Textarea
-                id="description"
-                value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                placeholder="e.g., Monitor mentions of our brand across social media and news sites, Track competitor product launches and announcements"
-                rows={3}
-                maxLength={500}
-              />
-              <div className="flex justify-between items-center">
-                <p className="text-xs text-muted-foreground">
-                  Describe what this watch list monitors and its intended purpose.
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {formData.description.length}/500
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  id="isActive"
-                  checked={formData.isActive}
-                  onCheckedChange={(checked) => setFormData({ ...formData, isActive: checked === true })}
-                />
-                <Label htmlFor="isActive" className="cursor-pointer">
-                  Active
-                </Label>
-                <Badge variant={formData.isActive ? "default" : "secondary"}>
-                  {formData.isActive ? "ACTIVE" : "INACTIVE"}
-                </Badge>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help" />
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>Active watch lists continuously monitor for events.<br />
-                    Inactive watch lists are paused and won&apos;t generate new events.</p>
-                  </TooltipContent>
-                </Tooltip>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {formData.isActive 
-                  ? "This watch list will actively monitor for matching events." 
-                  : "This watch list is paused and will not monitor for events."}
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Watch Terms */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="flex items-center gap-2">
-                  <CardTitle>Watch Terms</CardTitle>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help" />
-                    </TooltipTrigger>
-                    <TooltipContent className="max-w-sm">
-                      <p>Watch terms define what to monitor. Each term has a type:<br />
-                      • <strong>Keyword</strong>: General text matching<br />
-                      • <strong>Domain</strong>: Website domains (e.g., example.com)<br />
-                      • <strong>Email</strong>: Email addresses<br />
-                      • <strong>Brand</strong>: Brand names and variations<br />
-                      • <strong>Regex</strong>: Regular expression patterns</p>
-                    </TooltipContent>
-                  </Tooltip>
-                </div>
+        {/* Main Content Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Basic Information - Takes 1 column on large screens */}
+          <div className="lg:col-span-1">
+            <Card className="h-fit">
+              <CardHeader>
+                <CardTitle>Basic Information</CardTitle>
                 <CardDescription>
-                  Add terms to monitor for this watch list. At least one term is required.
+                  Configure the basic settings for your watch list
                 </CardDescription>
-              </div>
-              <Button type="button" variant="outline" size="sm" onClick={addTerm}>
-                <Plus className="h-4 w-4 mr-2" />
-                Add Term
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {/* Term Type Examples */}
-            <Alert>
-              <Info className="h-4 w-4" />
-              <AlertDescription>
-                <strong>Term Examples:</strong><br />
-                <strong>Keyword:</strong> &quot;product launch&quot;, &quot;data breach&quot;<br />
-                <strong>Domain:</strong> competitor.com, news-site.org<br />
-                <strong>Email:</strong> info@company.com, support@*<br />
-                <strong>Brand:</strong> &quot;YourBrand&quot;, &quot;Your Company&quot;<br />
-                <strong>Regex:</strong> \b\d{3}-\d{2}-\d{4}\b (SSN pattern)
-              </AlertDescription>
-            </Alert>
-            
-            {errors.terms && (
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <Label htmlFor="name">
+                      Name *
+                    </Label>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help" />
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Choose a unique, descriptive name for your watch list.<br />
+                        Names must be unique across all watch lists.</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </div>
+                  <Input
+                    id="name"
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    placeholder="e.g., Company Brand Monitor, Competitor Analysis, Security Alerts"
+                    className={errors.name ? 'border-red-500' : ''}
+                  />
+                  {errors.name && (
+                    <p className="text-sm text-red-500">{errors.name}</p>
+                  )}
+                  <p className="text-xs text-muted-foreground">
+                    Choose a descriptive name that clearly identifies the purpose of this watch list.
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <Label htmlFor="description">
+                      Description
+                    </Label>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help" />
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Optional description to explain the purpose<br />
+                        and scope of this watch list.</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </div>
+                  <Textarea
+                    id="description"
+                    value={formData.description}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    placeholder="e.g., Monitor mentions of our brand across social media and news sites, Track competitor product launches and announcements"
+                    rows={4}
+                    maxLength={500}
+                  />
+                  <div className="flex justify-between items-center">
+                    <p className="text-xs text-muted-foreground">
+                      Describe what this watch list monitors and its intended purpose.
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {formData.description.length}/500
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      id="isActive"
+                      checked={formData.isActive}
+                      onCheckedChange={(checked) => setFormData({ ...formData, isActive: checked === true })}
+                    />
+                    <Label htmlFor="isActive" className="cursor-pointer">
+                      Active
+                    </Label>
+                    <Badge variant={formData.isActive ? "default" : "secondary"}>
+                      {formData.isActive ? "ACTIVE" : "INACTIVE"}
+                    </Badge>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help" />
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Active watch lists continuously monitor for events.<br />
+                        Inactive watch lists are paused and won&apos;t generate new events.</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {formData.isActive 
+                      ? "This watch list will actively monitor for matching events." 
+                      : "This watch list is paused and will not monitor for events."}
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Watch Terms - Takes 2 columns on large screens */}
+          <div className="lg:col-span-2">
+            <Card>
+              <CardHeader>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <CardTitle>Watch Terms</CardTitle>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help" />
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-sm">
+                        <p>Watch terms define what to monitor. Each term has a type:<br />
+                        • <strong>Keyword</strong>: General text matching<br />
+                        • <strong>Domain</strong>: Website domains (e.g., example.com)<br />
+                        • <strong>Email</strong>: Email addresses<br />
+                        • <strong>Brand</strong>: Brand names and variations<br />
+                        • <strong>Regex</strong>: Regular expression patterns</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </div>
+                  <CardDescription>
+                    Add terms to monitor for this watch list. At least one term is required.
+                  </CardDescription>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {/* Term Type Examples */}
+                <Alert>
+                  <Info className="h-4 w-4" />
+                  <AlertDescription>
+                    <strong>Term Examples:</strong><br />
+                    <strong>Keyword:</strong> &quot;product launch&quot;, &quot;data breach&quot;<br />
+                    <strong>Domain:</strong> competitor.com, news-site.org<br />
+                    <strong>Email:</strong> info@company.com, support@*<br />
+                    <strong>Brand:</strong> &quot;YourBrand&quot;, &quot;Your Company&quot;<br />
+                    <strong>Regex:</strong> \b\d{3}-\d{2}-\d{4}\b (SSN pattern)
+                  </AlertDescription>
+                </Alert>
+                
+                {errors.terms && (
+                  <Alert variant="destructive">
+                    <AlertDescription>{errors.terms}</AlertDescription>
+                  </Alert>
+                )}
+                
+                {/* Terms Grid - Responsive columns */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-4">
+                  {terms.map((term, index) => (
+                    <div key={index} className="space-y-3 p-4 border rounded-lg bg-card hover:bg-muted/50 transition-colors">
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <span className="font-medium">Term #{index + 1}</span>
+                        <Badge variant="outline" className="text-xs">
+                          {TERM_TYPES.find(t => t.value === term.termType)?.label}
+                        </Badge>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <div className="flex gap-2">
+                          <div className="flex-1">
+                            <Input
+                              value={term.term}
+                              onChange={(e) => updateTerm(index, 'term', e.target.value)}
+                              placeholder={getTermPlaceholder(term.termType)}
+                              className={errors[`term_${index}`] ? 'border-red-500' : ''}
+                            />
+                          </div>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => removeTerm(index)}
+                            disabled={terms.length <= 1}
+                            className="shrink-0"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                        
+                        <Combobox
+                          options={TERM_TYPES}
+                          value={term.termType}
+                          onValueChange={(value) => updateTerm(index, 'termType', value)}
+                          placeholder="Select term type"
+                          searchPlaceholder="Search type..."
+                          className="w-full"
+                          displaySearch={false}
+                        />
+                        
+                        {errors[`term_${index}`] && (
+                          <p className="text-sm text-red-500">{errors[`term_${index}`]}</p>
+                        )}
+                        
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                          {getTermTypeDescription(term.termType)}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                  
+                  {/* Add Term Card */}
+                  <div 
+                    className="flex items-center justify-center p-4 border-2 border-dashed border-muted-foreground/25 rounded-lg bg-muted/20 hover:bg-muted/40 hover:border-muted-foreground/40 cursor-pointer transition-colors min-h-[120px]"
+                    onClick={addTerm}
+                  >
+                    <div className="text-center text-muted-foreground">
+                      <Plus className="h-6 w-6 mx-auto mb-2" />
+                      <p className="text-sm font-medium">Add Term</p>
+                      <p className="text-xs">Click to add another watch term</p>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+
+        {/* Bottom Section */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Submit Errors - Full width on small, left column on large */}
+          <div className="lg:col-span-1 space-y-4">
+            {errors.submit && (
               <Alert variant="destructive">
-                <AlertDescription>{errors.terms}</AlertDescription>
+                <AlertDescription>{errors.submit}</AlertDescription>
               </Alert>
             )}
-            
-            {terms.map((term, index) => (
-              <div key={index} className="space-y-2">
-                <div className="flex gap-3 items-start">
-                  <div className="flex-1 space-y-1">
-                    <Input
-                      value={term.term}
-                      onChange={(e) => updateTerm(index, 'term', e.target.value)}
-                      placeholder={getTermPlaceholder(term.termType)}
-                      className={errors[`term_${index}`] ? 'border-red-500' : ''}
-                    />
-                    {errors[`term_${index}`] && (
-                      <p className="text-sm text-red-500">{errors[`term_${index}`]}</p>
-                    )}
-                  </div>
-                  <div className="w-32">
-                    <Combobox
-                      options={TERM_TYPES}
-                      value={term.termType}
-                      onValueChange={(value) => updateTerm(index, 'termType', value)}
-                      placeholder="Select type"
-                      searchPlaceholder="Search type..."
-                      className="w-full"
-                      displaySearch={false}
-                    />
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => removeTerm(index)}
-                    disabled={terms.length <= 1}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-                <p className="text-xs text-muted-foreground ml-0">
-                  {getTermTypeDescription(term.termType)}
-                </p>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
-        {/* Submit */}
-        {errors.submit && (
-          <Alert variant="destructive">
-            <AlertDescription>{errors.submit}</AlertDescription>
-          </Alert>
-        )}
-
-        {/* Pro Tips */}
-        <Alert>
-          <Info className="h-4 w-4" />
-          <AlertDescription>
-            <strong>Pro Tips:</strong><br />
-            • Start with broad terms and refine based on results<br />
-            • Use multiple term types for comprehensive monitoring<br />
-            • Regex patterns are powerful but require careful testing<br />
-            • Consider creating separate watch lists for different use cases
-          </AlertDescription>
-        </Alert>
-
-        <div className="flex justify-end gap-3">
-          <Button type="button" variant="outline" onClick={() => router.back()}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={isPending}>
-            {isPending ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-            ) : (
-              <Save className="h-4 w-4 mr-2" />
-            )}
-            {mode === 'create' ? 'Create Watch List' : 'Update Watch List'}
-          </Button>
+        {/* Action Buttons */}
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pt-6 border-t">
+          <div className="flex-1">
+            <p className="text-sm text-muted-foreground">
+              {mode === 'create' 
+                ? 'Create a new watch list to start monitoring for specific terms and patterns.'
+                : 'Update this watch list to modify its monitoring behavior.'}
+            </p>
+          </div>
+          <div className="flex gap-3 w-full sm:w-auto">
+            <Button type="button" variant="outline" onClick={() => router.back()} className="flex-1 sm:flex-none">
+              Cancel
+            </Button>
+            <Button type="submit" disabled={isPending} className="flex-1 sm:flex-none">
+              {isPending ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <Save className="h-4 w-4 mr-2" />
+              )}
+              {mode === 'create' ? 'Create Watch List' : 'Update Watch List'}
+            </Button>
+          </div>
         </div>
       </form>
     </div>
