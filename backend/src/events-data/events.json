@@ -1,0 +1,249 @@
+[
+  {
+    "title": "Suspicious Domain Detected",
+    "description": "New domain registration matches monitored patterns",
+    "source": "domain_monitor",
+    "rawDataTemplate": {
+      "domain": "phishing-login.net",
+      "registeredAt": "2025-09-12T14:32:00Z",
+      "registrant": "Privacy Protect LLC",
+      "ip": "203.0.113.45"
+    }
+  },
+  {
+    "title": "Failed Login Attempt",
+    "description": "Multiple consecutive failed login attempts detected for a single account",
+    "source": "auth_service",
+    "rawDataTemplate": {
+      "username": "jdoe@example.com",
+      "attempts": 5,
+      "ip": "198.51.100.23",
+      "timestamp": "2025-09-12T13:50:00Z"
+    }
+  },
+  {
+    "title": "Malware File Upload",
+    "description": "File upload flagged by antivirus scanning engine",
+    "source": "file_scanner",
+    "rawDataTemplate": {
+      "filename": "invoice.pdf.exe",
+      "hash": "e3b0c44298fc1c149afbf4c8996fb924",
+      "uploadedBy": "user123",
+      "detectedThreat": "Trojan.Generic",
+      "timestamp": "2025-09-12T12:10:00Z"
+    }
+  },
+  {
+    "title": "Unusual Network Activity",
+    "description": "High outbound traffic volume detected from a single host",
+    "source": "network_monitor",
+    "rawDataTemplate": {
+      "host": "10.0.0.15",
+      "bytesSent": 524288000,
+      "destinationIps": [
+        "203.0.113.77",
+        "203.0.113.88"
+      ],
+      "timeWindow": "5m"
+    }
+  },
+  {
+    "title": "Privileged Account Usage",
+    "description": "Administrative account used outside normal business hours",
+    "source": "iam_system",
+    "rawDataTemplate": {
+      "account": "admin-root",
+      "action": "database_export",
+      "ip": "192.0.2.99",
+      "timestamp": "2025-09-12T03:15:00Z",
+      "location": "Unknown"
+    }
+  },
+  {
+    "title": "Service Restarted",
+    "description": "Critical system service was restarted unexpectedly",
+    "source": "system_monitor",
+    "rawDataTemplate": {
+      "serviceName": "nginx",
+      "host": "server-01",
+      "reason": "crash",
+      "timestamp": "2025-09-12T15:20:00Z"
+    }
+  },
+  {
+    "title": "Disk Space Low",
+    "description": "Available disk space has fallen below threshold",
+    "source": "storage_monitor",
+    "rawDataTemplate": {
+      "host": "db-server-02",
+      "disk": "/dev/sda1",
+      "availableGB": 2,
+      "thresholdGB": 5,
+      "timestamp": "2025-09-12T14:55:00Z"
+    }
+  },
+  {
+    "title": "Firewall Rule Added",
+    "description": "A new firewall rule was added to the system",
+    "source": "firewall_manager",
+    "rawDataTemplate": {
+      "ruleId": "FW-20250912-001",
+      "action": "ALLOW",
+      "protocol": "TCP",
+      "port": 443,
+      "addedBy": "security-admin",
+      "timestamp": "2025-09-12T14:40:00Z"
+    }
+  },
+  {
+    "title": "Unauthorized File Access",
+    "description": "An attempt was made to access a restricted file",
+    "source": "file_audit",
+    "rawDataTemplate": {
+      "filename": "/etc/shadow",
+      "attemptedBy": "user456",
+      "ip": "198.51.100.45",
+      "timestamp": "2025-09-12T14:10:00Z",
+      "outcome": "denied"
+    }
+  },
+  {
+    "title": "API Rate Limit Exceeded",
+    "description": "Client exceeded allowed number of API requests",
+    "source": "api_gateway",
+    "rawDataTemplate": {
+      "clientId": "mobile-app-001",
+      "endpoint": "/v1/payments",
+      "limit": 1000,
+      "requests": 1205,
+      "timeWindow": "1h",
+      "timestamp": "2025-09-12T13:55:00Z"
+    }
+  },
+  {
+    "title": "Database Backup Failed",
+    "description": "Scheduled backup did not complete successfully",
+    "source": "db_manager",
+    "rawDataTemplate": {
+      "database": "customer_records",
+      "host": "db-server-03",
+      "error": "Connection timeout",
+      "scheduledAt": "2025-09-12T02:00:00Z",
+      "timestamp": "2025-09-12T02:05:00Z"
+    }
+  },
+  {
+    "title": "VPN Connection Established",
+    "description": "User connected to corporate VPN",
+    "source": "vpn_gateway",
+    "rawDataTemplate": {
+      "username": "asmith",
+      "ip": "203.0.113.100",
+      "location": "Bogotá, Colombia",
+      "timestamp": "2025-09-12T09:15:00Z",
+      "sessionId": "vpn-20250912-abc123"
+    }
+  },
+  {
+    "title": "Software Update Installed",
+    "description": "System update completed successfully",
+    "source": "update_manager",
+    "rawDataTemplate": {
+      "host": "workstation-17",
+      "updateId": "KB502345",
+      "version": "1.4.7",
+      "installedBy": "auto",
+      "timestamp": "2025-09-12T04:25:00Z"
+    }
+  },
+  {
+    "title": "DDoS Attack Detected",
+    "description": "Inbound traffic pattern matches distributed denial-of-service attack",
+    "source": "network_security",
+    "rawDataTemplate": {
+      "targetIp": "203.0.113.200",
+      "attackType": "UDP flood",
+      "peakRequestsPerSecond": 500000,
+      "sourceCountries": [
+        "RU",
+        "CN",
+        "BR"
+      ],
+      "timestamp": "2025-09-12T14:00:00Z"
+    }
+  },
+  {
+    "title": "Email Delivery Failed",
+    "description": "Outbound email could not be delivered",
+    "source": "mail_server",
+    "rawDataTemplate": {
+      "from": "noreply@company.com",
+      "to": "client@example.com",
+      "subject": "Monthly Report",
+      "errorCode": "550",
+      "errorMessage": "Mailbox unavailable",
+      "timestamp": "2025-09-12T11:45:00Z"
+    }
+  },
+  {
+    "title": "Account Locked",
+    "description": "User account locked after repeated failed login attempts",
+    "source": "auth_service",
+    "rawDataTemplate": {
+      "username": "mjones",
+      "failedAttempts": 10,
+      "lockDurationMinutes": 30,
+      "timestamp": "2025-09-12T10:20:00Z"
+    }
+  },
+  {
+    "title": "Configuration Changed",
+    "description": "System configuration file was modified",
+    "source": "config_audit",
+    "rawDataTemplate": {
+      "filename": "/etc/ssh/sshd_config",
+      "changedBy": "root",
+      "ip": "192.0.2.101",
+      "timestamp": "2025-09-12T08:45:00Z",
+      "previousChecksum": "a9f1c2d8",
+      "newChecksum": "b3e5f4a1"
+    }
+  },
+  {
+    "title": "Process Terminated Unexpectedly",
+    "description": "Critical process exited without proper shutdown",
+    "source": "system_monitor",
+    "rawDataTemplate": {
+      "processName": "payment-service",
+      "pid": 4123,
+      "exitCode": 137,
+      "host": "app-server-07",
+      "timestamp": "2025-09-12T12:00:00Z"
+    }
+  },
+  {
+    "title": "New Device Registered",
+    "description": "User registered a new device with the system",
+    "source": "device_manager",
+    "rawDataTemplate": {
+      "username": "cgarcia",
+      "deviceId": "device-xyz-789",
+      "deviceType": "iPhone 14",
+      "osVersion": "iOS 18.2",
+      "timestamp": "2025-09-12T09:30:00Z"
+    }
+  },
+  {
+    "title": "Intrusion Attempt Blocked",
+    "description": "Firewall blocked unauthorized access attempt",
+    "source": "firewall",
+    "rawDataTemplate": {
+      "sourceIp": "45.67.89.123",
+      "destinationIp": "203.0.113.15",
+      "port": 22,
+      "protocol": "TCP",
+      "action": "BLOCKED",
+      "timestamp": "2025-09-12T07:55:00Z"
+    }
+  }
+]

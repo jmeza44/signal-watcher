@@ -1,5 +1,7 @@
 import { PrismaClient, Event, Severity } from '@prisma/client';
 import { randomUUID } from 'crypto';
+import * as fs from 'fs';
+import * as path from 'path';
 
 export interface EventTemplate {
   title: string;
@@ -9,75 +11,23 @@ export interface EventTemplate {
 }
 
 export class EventGenerationService {
-  private eventTemplates: EventTemplate[] = [
-    {
-      title: "Suspicious Domain Detected",
-      description: "New domain registration matches monitored patterns",
-      source: "domain_monitor",
-      rawDataTemplate: {
-        domain: ["evil-bank.com", "phishing-microsoft.net", "fake-paypal.org", "suspicious-amazon.co", "malware-download.info"],
-        registrationDate: () => new Date().toISOString(),
-        registrar: ["GoDaddy", "Namecheap", "CloudFlare", "Network Solutions"],
-        nameservers: ["ns1.suspicious.com", "ns2.malware.net"]
-      }
-    },
-    {
-      title: "Brand Mention on Social Media",
-      description: "Monitored brand mentioned in social media post",
-      source: "social_media",
-      rawDataTemplate: {
-        platform: ["Twitter", "Facebook", "Instagram", "LinkedIn", "TikTok"],
-        content: [
-          "Negative review about {brand} service",
-          "Phishing attempt using {brand} branding",
-          "Impersonation account detected for {brand}",
-          "Fake {brand} promotion spreading malware"
-        ],
-        username: ["suspicious_user_123", "fake_account_456", "phisher_789"],
-        followers: () => Math.floor(Math.random() * 10000),
-        timestamp: () => new Date().toISOString()
-      }
-    },
-    {
-      title: "Malware Signature Match",
-      description: "Known malware signature detected in file",
-      source: "malware_scanner",
-      rawDataTemplate: {
-        signature: ["Trojan.Win32.Generic", "Adware.Browser.Hijacker", "Ransomware.Crypto.Locker", "Backdoor.Remote.Access"],
-        fileName: ["document.pdf.exe", "invoice.zip", "update.msi", "photo.jpg.scr"],
-        fileSize: () => Math.floor(Math.random() * 10000000),
-        md5Hash: () => randomUUID().replace(/-/g, ''),
-        detectionTime: () => new Date().toISOString()
-      }
-    },
-    {
-      title: "Potential Data Leak Detected",
-      description: "Sensitive data patterns found in public sources",
-      source: "leak_monitor",
-      rawDataTemplate: {
-        leakSource: ["Pastebin", "GitHub", "Dark Web Forum", "Public S3 Bucket"],
-        dataType: ["Email addresses", "API keys", "Customer database", "Login credentials"],
-        recordCount: () => Math.floor(Math.random() * 100000),
-        discoveryTime: () => new Date().toISOString(),
-        severity: ["HIGH", "CRITICAL"]
-      }
-    },
-    {
-      title: "Suspicious Network Activity",
-      description: "Anomalous network traffic patterns detected",
-      source: "network_monitor",
-      rawDataTemplate: {
-        sourceIP: () => `${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}`,
-        destinationPort: [80, 443, 22, 3389, 1433, 3306],
-        protocol: ["TCP", "UDP", "HTTP", "HTTPS"],
-        packetCount: () => Math.floor(Math.random() * 10000),
-        bytesTransferred: () => Math.floor(Math.random() * 1000000),
-        detectionTime: () => new Date().toISOString()
-      }
-    }
-  ];
+  private eventTemplates: EventTemplate[] = [];
 
-  constructor(private prisma: PrismaClient) {}
+  private loadEventTemplates(): void {
+    try {
+      const eventsFilePath = path.join(__dirname, '..', 'events-data', 'events.json');
+      const eventsData = fs.readFileSync(eventsFilePath, 'utf-8');
+      this.eventTemplates = JSON.parse(eventsData);
+    } catch (error) {
+      console.error('Failed to load events from events.json:', error);
+      // Fallback to empty array - service will throw error if no templates available
+      this.eventTemplates = [];
+    }
+  }
+
+  constructor(private prisma: PrismaClient) {
+    this.loadEventTemplates();
+  }
 
   /**
    * Generate and insert a random event
@@ -99,7 +49,7 @@ export class EventGenerationService {
         description: eventData.description,
         source: eventData.source,
         rawData: eventData.rawData,
-        severity: this.getRandomSeverity(),
+        severity: Severity.NOT_CLASSIFIED,
         correlationId: randomUUID()
       }
     });
@@ -127,7 +77,7 @@ export class EventGenerationService {
     const matches = [];
 
     for (const term of validTerms) {
-      const matchResult = this.checkTermMatch(term, eventText, event);
+      const matchResult = this.checkTermMatch(term, eventText);
       if (matchResult) {
         matches.push({
           eventId: event.id,
@@ -151,7 +101,7 @@ export class EventGenerationService {
   /**
    * Check if a term matches an event
    */
-  private checkTermMatch(term: any, eventText: string, event: Event): { type: string; confidence: number; context?: string } | null {
+  private checkTermMatch(term: any, eventText: string): { type: string; confidence: number; context?: string } | null {
     const termLower = term.term.toLowerCase();
     
     switch (term.termType) {
@@ -272,7 +222,7 @@ export class EventGenerationService {
           intentionallyMatchedTerm: randomTerm.term,
           intentionallyMatchedTermType: randomTerm.termType
         },
-        severity: this.getRandomSeverity(),
+        severity: Severity.NOT_CLASSIFIED,
         correlationId: randomUUID()
       }
     });
@@ -298,26 +248,36 @@ export class EventGenerationService {
    * Generate event data from template
    */
   private generateEventFromTemplate(template: EventTemplate, includeTerm?: string): any {
-    const rawData: any = {};
+    // Use the static rawDataTemplate from JSON, adding some dynamic elements
+    const rawData: any = { ...template.rawDataTemplate };
     
-    // Process template data
-    for (const [key, value] of Object.entries(template.rawDataTemplate)) {
-      if (Array.isArray(value)) {
-        rawData[key] = value[Math.floor(Math.random() * value.length)];
-      } else if (typeof value === 'function') {
-        rawData[key] = value();
-      } else {
-        rawData[key] = value;
-      }
+    // Update timestamps to current time for realism
+    if (rawData.timestamp) {
+      rawData.timestamp = new Date().toISOString();
+    }
+    if (rawData.registeredAt) {
+      rawData.registeredAt = new Date().toISOString();
+    }
+
+    // Add some variation to numeric values
+    if (typeof rawData.attempts === 'number') {
+      rawData.attempts = Math.floor(Math.random() * 10) + 1;
+    }
+    if (typeof rawData.bytesSent === 'number') {
+      rawData.bytesSent = Math.floor(Math.random() * 1000000000);
+    }
+    if (typeof rawData.availableGB === 'number') {
+      rawData.availableGB = Math.floor(Math.random() * 10) + 1;
     }
 
     // Include specific term if provided
     if (includeTerm) {
-      // Replace {brand} placeholder or add term to description
-      if (template.description.includes('{brand}') || template.rawDataTemplate.content) {
-        if (rawData.content && Array.isArray(template.rawDataTemplate.content)) {
-          rawData.content = rawData.content.replace('{brand}', includeTerm);
-        }
+      // Add term to description or relevant fields
+      if (rawData.domain && Math.random() > 0.5) {
+        rawData.domain = `${includeTerm}-related.com`;
+      }
+      if (rawData.username && Math.random() > 0.5) {
+        rawData.username = `${includeTerm}@example.com`;
       }
       
       // Add term to searchable fields
@@ -335,32 +295,6 @@ export class EventGenerationService {
       source: template.source,
       rawData
     };
-  }
-
-  /**
-   * Get random severity level
-   */
-  private getRandomSeverity(): Severity {
-    const severities: Severity[] = [Severity.NOT_CLASSIFIED, Severity.LOW, Severity.MEDIUM, Severity.HIGH, Severity.CRITICAL];
-    const weights: number[] = [0.3, 0.3, 0.2, 0.15, 0.05]; // Many unclassified, more low/medium events than high/critical
-    
-    const random = Math.random();
-    let cumulativeWeight = 0;
-    
-    for (let i = 0; i < severities.length; i++) {
-      const weight = weights[i];
-      if (weight === undefined) continue;
-      
-      cumulativeWeight += weight;
-      if (random <= cumulativeWeight) {
-        const severity = severities[i];
-        if (severity !== undefined) {
-          return severity;
-        }
-      }
-    }
-    
-    return Severity.LOW; // fallback
   }
 
   /**
