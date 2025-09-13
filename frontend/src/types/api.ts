@@ -128,6 +128,14 @@ export interface EventFilters {
   offset?: number;
 }
 
+// AI Enrichment types
+export interface AIEnrichmentResult {
+  summary: string;
+  suggestion: string;
+  severity: 'NOT_CLASSIFIED' | 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  aiProcessedAt?: string;
+}
+
 // Health check types
 export interface HealthCheckResponse {
   status: 'ok' | 'error';

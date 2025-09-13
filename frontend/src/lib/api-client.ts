@@ -8,6 +8,7 @@ import type {
   EventWithMatches,
   EventsResponse,
   EventFilters,
+  AIEnrichmentResult,
   HealthCheckResponse,
 } from '@/types/api';
 
@@ -109,6 +110,10 @@ class ApiClient {
     return this.request('/api/events/generate', {
       method: 'POST',
     });
+  }
+
+  async enrichEvent(id: string): Promise<ApiResponse<AIEnrichmentResult>> {
+    return this.request(`/api/events/${id}/enrich`);
   }
 
   // Watch terms

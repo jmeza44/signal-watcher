@@ -12,7 +12,8 @@ import {
   Shield,
   Target,
   Users,
-  ExternalLink
+  ExternalLink,
+  Sparkles
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
@@ -133,11 +134,18 @@ export function EventDetailView({ event }: EventDetailViewProps) {
 
         {/* AI Analysis (if available) */}
         {(event.summary || event.suggestion) && (
-          <Card>
+          <Card className="border-blue-200 bg-gradient-to-br from-blue-50/50 to-purple-50/50 dark:border-blue-800 dark:from-blue-950/20 dark:to-purple-950/20">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <AlertCircle className="w-5 h-5" />
+                <div className="relative">
+                  <Sparkles className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                  <Sparkles className="w-3 h-3 text-purple-500 absolute -top-1 -right-1 animate-pulse" />
+                </div>
                 AI Analysis
+                <Badge variant="secondary" className="text-xs bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                  <Sparkles className="w-3 h-3 mr-1" />
+                  AI Generated
+                </Badge>
               </CardTitle>
               <CardDescription>
                 AI-generated insights and recommendations
@@ -150,17 +158,50 @@ export function EventDetailView({ event }: EventDetailViewProps) {
             </CardHeader>
             <CardContent className="space-y-4">
               {event.summary && (
-                <div>
-                  <h4 className="font-medium mb-2">Summary</h4>
-                  <p className="text-sm text-muted-foreground">{event.summary}</p>
+                <div className="relative">
+                  <div className="flex items-center gap-2 mb-2">
+                    <h4 className="font-medium">Summary</h4>
+                    <Sparkles className="w-4 h-4 text-blue-500 opacity-60" />
+                  </div>
+                  <p className="text-sm text-muted-foreground bg-white/60 dark:bg-gray-900/60 p-3 rounded-md border border-blue-100 dark:border-blue-900">
+                    {event.summary}
+                  </p>
                 </div>
               )}
               {event.suggestion && (
-                <div>
-                  <h4 className="font-medium mb-2">Suggestions</h4>
-                  <p className="text-sm text-muted-foreground">{event.suggestion}</p>
+                <div className="relative">
+                  <div className="flex items-center gap-2 mb-2">
+                    <h4 className="font-medium">Suggestions</h4>
+                    <Sparkles className="w-4 h-4 text-purple-500 opacity-60" />
+                  </div>
+                  <p className="text-sm text-muted-foreground bg-white/60 dark:bg-gray-900/60 p-3 rounded-md border border-purple-100 dark:border-purple-900">
+                    {event.suggestion}
+                  </p>
                 </div>
               )}
+            </CardContent>
+          </Card>
+        )}
+
+        {/* AI Analysis Placeholder (when not available) */}
+        {!event.summary && !event.suggestion && (
+          <Card className="border-dashed border-blue-200 bg-gradient-to-br from-blue-50/30 to-purple-50/30 dark:border-blue-800/50 dark:from-blue-950/10 dark:to-purple-950/10">
+            <CardContent className="pt-6">
+              <div className="text-center py-8">
+                <div className="relative mx-auto w-16 h-16 mb-4">
+                  <Sparkles className="w-16 h-16 text-blue-300 dark:text-blue-600" />
+                  <Sparkles className="w-8 h-8 text-purple-400 absolute top-0 right-0 animate-pulse" />
+                </div>
+                <h3 className="text-lg font-semibold mb-2 text-muted-foreground">AI Analysis Available</h3>
+                <p className="text-sm text-muted-foreground mb-4 max-w-md mx-auto">
+                  Get AI-powered insights, summary, and recommendations for this event. 
+                  Click the &quot;AI Enrich&quot; button above to analyze this event.
+                </p>
+                <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
+                  <Sparkles className="w-4 h-4" />
+                  <span>Powered by AI</span>
+                </div>
+              </div>
             </CardContent>
           </Card>
         )}

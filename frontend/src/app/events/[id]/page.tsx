@@ -7,7 +7,7 @@ import { EventDetailView } from "@/components/events";
 import { apiClient } from "@/lib/api-client";
 import type { EventWithMatches } from "@/types/api";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, RefreshCw } from "lucide-react";
+import { ArrowLeft, RefreshCw, Sparkles } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export default function EventDetailPage() {
@@ -18,6 +18,8 @@ export default function EventDetailPage() {
   const [event, setEvent] = useState<EventWithMatches | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [enriching, setEnriching] = useState(false);
+  const [enrichmentSuccess, setEnrichmentSuccess] = useState(false);
 
   const loadEvent = async () => {
     if (!eventId) return;
@@ -42,6 +44,27 @@ export default function EventDetailPage() {
     router.push('/events');
   };
 
+  const handleEnrichEvent = async () => {
+    if (!eventId) return;
+    
+    try {
+      setEnriching(true);
+      setError(null);
+      await apiClient.enrichEvent(eventId);
+      
+      // Reload the event to get the updated AI data
+      await loadEvent();
+      setEnrichmentSuccess(true);
+      
+      // Hide success message after 3 seconds
+      setTimeout(() => setEnrichmentSuccess(false), 3000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to enrich event');
+    } finally {
+      setEnriching(false);
+    }
+  };
+
   return (
     <AppLayout title={event?.title || 'Event Details'}>
       <div className="flex flex-col gap-6">
@@ -62,17 +85,39 @@ export default function EventDetailPage() {
             </div>
           </div>
           
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={loadEvent}
-            disabled={loading}
-            className="flex items-center gap-2"
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="default"
+              size="sm"
+              onClick={handleEnrichEvent}
+              disabled={loading || enriching}
+              className="flex items-center gap-2"
+            >
+              <Sparkles className={`h-4 w-4 ${enriching ? 'animate-pulse' : ''}`} />
+              {enriching ? 'Enriching...' : 'AI Enrich'}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={loadEvent}
+              disabled={loading}
+              className="flex items-center gap-2"
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+              Refresh
+            </Button>
+          </div>
         </div>
+
+        {/* Success State */}
+        {enrichmentSuccess && (
+          <Alert className="border-green-200 bg-green-50 text-green-800 dark:border-green-800 dark:bg-green-950 dark:text-green-200">
+            <Sparkles className="h-4 w-4" />
+            <AlertDescription>
+              AI enrichment completed successfully! The event has been analyzed with new insights.
+            </AlertDescription>
+          </Alert>
+        )}
 
         {/* Error State */}
         {error && (
