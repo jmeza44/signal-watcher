@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useCallback } from 'react'
+import { toast } from 'sonner'
 import type { EventFilters } from '@/types/api'
 
 export interface EventNotification {
@@ -11,8 +12,6 @@ export interface EventNotification {
 }
 
 export function useEventNotifications() {
-  const [notifications, setNotifications] = useState<EventNotification[]>([])
-
   const addNotification = useCallback((eventData: {
     eventId: string
     title: string
@@ -28,38 +27,63 @@ export function useEventNotifications() {
 
     if (!matchesFilters) return false
 
-    // Create notification
-    const notification: EventNotification = {
-      id: eventData.eventId,
-      title: eventData.title,
-      severity: eventData.severity,
-      timestamp: eventData.timestamp
-    }
+    // Create toast notification based on severity
+    const message = `New ${eventData.severity.toLowerCase()} event: ${eventData.title}`
+    const description = `Occurred at ${new Date(eventData.timestamp).toLocaleString()}`
     
-    setNotifications(prev => [...prev, notification].slice(-5)) // Keep last 5 notifications
+    // Auto-dismiss timeout based on severity
+    const duration = ['HIGH', 'CRITICAL'].includes(eventData.severity) ? 8000 : 5000
 
-    // Auto-remove notification after timeout
-    const timeout = ['HIGH', 'CRITICAL'].includes(eventData.severity) ? 8000 : 5000
-    setTimeout(() => {
-      setNotifications(prev => prev.filter(notif => notif.id !== eventData.eventId))
-    }, timeout)
+    switch (eventData.severity) {
+      case 'CRITICAL':
+        toast.error(message, { 
+          description, 
+          duration: 10000, // Longer duration for critical events
+          id: eventData.eventId
+        })
+        break
+      case 'HIGH':
+        toast.error(message, { 
+          description, 
+          duration,
+          id: eventData.eventId 
+        })
+        break
+      case 'MEDIUM':
+        toast.warning(message, { 
+          description, 
+          duration,
+          id: eventData.eventId 
+        })
+        break
+      case 'LOW':
+        toast.info(message, { 
+          description, 
+          duration,
+          id: eventData.eventId 
+        })
+        break
+      default:
+        toast(message, { 
+          description, 
+          duration,
+          id: eventData.eventId 
+        })
+    }
 
     return true
   }, [])
 
   const clearNotifications = useCallback(() => {
-    setNotifications([])
+    toast.dismiss()
   }, [])
 
-  const getLatestNotification = useCallback(() => {
-    return notifications[notifications.length - 1]
-  }, [notifications])
-
   return {
-    notifications,
     addNotification,
     clearNotifications,
-    latestNotification: getLatestNotification(),
-    hasNotifications: notifications.length > 0
+    // Legacy properties for backward compatibility
+    notifications: [],
+    latestNotification: undefined,
+    hasNotifications: false
   }
 }

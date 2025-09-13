@@ -33,7 +33,7 @@ export default function RootLayout({
           <div className="h-full overflow-hidden">
             {children}
           </div>
-          <Toaster richColors position="top-right" />
+          <Toaster richColors position="top-center" />
         </ThemeProvider>
       </body>
     </html>
