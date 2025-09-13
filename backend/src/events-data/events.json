@@ -245,5 +245,69 @@
       "action": "BLOCKED",
       "timestamp": "2025-09-12T07:55:00Z"
     }
+  },
+  {
+    "title": "Multiple Failed Login Attempts",
+    "description": "Brute-force attack suspected due to repeated failed login attempts",
+    "source": "auth_service",
+    "rawDataTemplate": {
+      "username": "admin",
+      "failedAttempts": 25,
+      "sourceIp": "198.51.100.44",
+      "host": "portal-server-02",
+      "timestamp": "2025-09-13T01:15:00Z"
+    }
+  },
+  {
+    "title": "Database Connection Failure",
+    "description": "Primary database became unreachable",
+    "source": "db_monitor",
+    "rawDataTemplate": {
+      "database": "customer_records",
+      "host": "db-cluster-01",
+      "errorCode": "ECONNREFUSED",
+      "affectedServices": [
+        "payment-service",
+        "order-service"
+      ],
+      "timestamp": "2025-09-13T02:10:00Z"
+    }
+  },
+  {
+    "title": "Malware Detected",
+    "description": "Endpoint protection detected and quarantined malware",
+    "source": "endpoint_protection",
+    "rawDataTemplate": {
+      "host": "workstation-22",
+      "username": "jdoe",
+      "malwareName": "Trojan.Generic.4721",
+      "severity": "CRITICAL",
+      "action": "QUARANTINED",
+      "timestamp": "2025-09-13T03:05:00Z"
+    }
+  },
+  {
+    "title": "Unauthorized Database Access",
+    "description": "Suspicious query execution from unrecognized user account",
+    "source": "db_audit",
+    "rawDataTemplate": {
+      "username": "unknown_user",
+      "database": "finance_ledger",
+      "query": "SELECT * FROM transactions WHERE amount > 10000",
+      "sourceIp": "203.0.113.77",
+      "timestamp": "2025-09-13T03:45:00Z"
+    }
+  },
+  {
+    "title": "Critical Service Unavailable",
+    "description": "Payment gateway service is unresponsive",
+    "source": "service_monitor",
+    "rawDataTemplate": {
+      "serviceName": "payment-gateway",
+      "status": "DOWN",
+      "host": "gateway-node-05",
+      "lastHealthyCheck": "2025-09-13T04:00:00Z",
+      "timestamp": "2025-09-13T04:05:00Z"
+    }
   }
 ]
