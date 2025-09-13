@@ -14,6 +14,7 @@ import { Plus, Trash2, ArrowLeft, Save, Loader2, Info, HelpCircle } from 'lucide
 import { apiClient } from '@/lib/api-client'
 import type { WatchList, CreateWatchListRequest } from '@/types/api'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import toastNotifications from '@/lib/toast-utils'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 
 interface WatchTermForm {
@@ -193,8 +194,10 @@ export function WatchListForm({ initialData, mode }: WatchListFormProps) {
 
         if (mode === 'create') {
           await apiClient.createWatchList(requestData)
+          toastNotifications.watchListCreateSuccess(formData.name)
         } else if (initialData) {
           await apiClient.updateWatchList(initialData.id, requestData)
+          toastNotifications.watchListUpdateSuccess(formData.name)
         }
 
         router.push('/watch-lists')

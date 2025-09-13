@@ -44,12 +44,6 @@ export function AlertMetrics({ data, isLoading }: AlertMetricsProps) {
 
   if (!data) return null;
 
-  const hasAlerts =
-    data.processingBacklog > 0 ||
-    Math.abs(data.highSeveritySpike.percentageChange) > 50 ||
-    data.sourceAnomalies.length > 0 ||
-    data.staleTerms.length > 5;
-
   return (
     <div className="space-y-4">
       <div className="grid gap-4 md:grid-cols-2">
