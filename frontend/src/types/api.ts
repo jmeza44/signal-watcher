@@ -145,3 +145,90 @@ export interface HealthCheckResponse {
     [key: string]: 'ok' | 'error';
   };
 }
+
+// Dashboard types
+export interface DashboardInsights {
+  realTimeMetrics: RealTimeEventMetrics;
+  watchListPerformance: WatchListPerformance;
+  aiEnhancementInsights: AIEnhancementInsights;
+  sourceAnalysis: SourceAnalysis;
+  alertWorthyMetrics: AlertWorthyMetrics;
+}
+
+export interface RealTimeEventMetrics {
+  totalEventsToday: number;
+  eventsBySeverity: Record<'NOT_CLASSIFIED' | 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL', number>;
+  eventsAwaitingAI: number;
+  averageProcessingTimeMinutes: number | null;
+}
+
+export interface WatchListPerformance {
+  activeWatchLists: number;
+  totalWatchTerms: number;
+  mostActiveWatchLists: Array<{
+    id: string;
+    name: string;
+    recentMatches: number;
+  }>;
+  overallMatchRate: number;
+}
+
+export interface AIEnhancementInsights {
+  processingSuccessRate: number;
+  averageResponseTimeSeconds: number | null;
+  classificationDistribution: Record<'NOT_CLASSIFIED' | 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL', number>;
+  topSuggestionPatterns: Array<{
+    pattern: string;
+    count: number;
+  }>;
+}
+
+export interface SourceAnalysis {
+  eventsBySource: Array<{
+    source: string;
+    count: number;
+    criticalCount: number;
+  }>;
+  sourceReliability: Array<{
+    source: string;
+    averageSeverityScore: number;
+    consistencyScore: number;
+  }>;
+}
+
+export interface AlertWorthyMetrics {
+  processingBacklog: number;
+  highSeveritySpike: {
+    current24h: number;
+    previous24h: number;
+    percentageChange: number;
+  };
+  sourceAnomalies: Array<{
+    source: string;
+    currentVolume: number;
+    expectedVolume: number;
+    deviationPercentage: number;
+  }>;
+  staleTerms: Array<{
+    termId: string;
+    term: string;
+    watchListName: string;
+    daysSinceLastMatch: number;
+  }>;
+}
+
+export interface TrendingInsights {
+  eventsOverTime: Array<{
+    hour: string;
+    count: number;
+    criticalCount: number;
+  }>;
+  severityTrends: Array<{
+    date: string;
+    severityDistribution: Record<'NOT_CLASSIFIED' | 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL', number>;
+  }>;
+  peakActivityHours: Array<{
+    hour: number;
+    averageEvents: number;
+  }>;
+}

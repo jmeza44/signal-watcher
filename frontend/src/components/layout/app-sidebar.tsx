@@ -7,9 +7,6 @@ import {
   List,
   Calendar,
   Settings,
-  Activity,
-  BarChart3,
-  Zap,
   Heart,
 } from "lucide-react"
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import { AppLayout } from "@/components/layout/app-layout";
 import {
   EventsHeader,
@@ -13,7 +14,7 @@ import { useEventFilters } from "@/hooks/use-event-filters";
 import { useEventsData } from "@/hooks/use-events-data";
 import { useRealTimeEvents } from "@/hooks/use-real-time-events";
 
-export default function EventsPage() {
+function EventsContent() {
   const filters = useEventFilters();
   const { events, error, loading, pagination, loadEvents } =
     useEventsData(filters);
@@ -50,5 +51,13 @@ export default function EventsPage() {
         )}
       </div>
     </AppLayout>
+  );
+}
+
+export default function EventsPage() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <EventsContent />
+    </Suspense>
   );
 }

@@ -10,6 +10,10 @@ import type {
   EventFilters,
   AIEnrichmentResult,
   HealthCheckResponse,
+  DashboardInsights,
+  RealTimeEventMetrics,
+  TrendingInsights,
+  AlertWorthyMetrics,
 } from '@/types/api';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
@@ -126,6 +130,23 @@ class ApiClient {
       method: 'POST',
       body: JSON.stringify(data),
     });
+  }
+
+  // Dashboard
+  async getDashboardInsights(): Promise<ApiResponse<DashboardInsights>> {
+    return this.request('/api/metrics/dashboard/insights');
+  }
+
+  async getRealTimeMetrics(): Promise<ApiResponse<RealTimeEventMetrics>> {
+    return this.request('/api/metrics/dashboard/real-time');
+  }
+
+  async getTrendingInsights(): Promise<ApiResponse<TrendingInsights>> {
+    return this.request('/api/metrics/dashboard/trending');
+  }
+
+  async getAlertMetrics(): Promise<ApiResponse<AlertWorthyMetrics>> {
+    return this.request('/api/metrics/dashboard/alerts');
   }
 }
 
