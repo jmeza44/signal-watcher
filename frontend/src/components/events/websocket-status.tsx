@@ -78,7 +78,7 @@ export function WebSocketStatus() {
     return (
       <Badge
         variant="default"
-        className="text-xs bg-green-500 text-white dark:bg-green-800 dark:text-green-100"
+        className="text-xs bg-success text-success-foreground"
       >
         <Wifi className="h-3 w-3 mr-1" />
         Live Updates

@@ -115,7 +115,7 @@ export default function EventDetailPage() {
 
         {/* Success State */}
         {enrichmentSuccess && (
-          <Alert className="border-green-200 bg-green-50 text-green-800 dark:border-green-800 dark:bg-green-950 dark:text-green-200">
+          <Alert className="border-success-border bg-success text-success-foreground">
             <Sparkles className="h-4 w-4" />
             <AlertDescription>
               AI enrichment completed successfully! The event has been analyzed

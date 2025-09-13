@@ -1,29 +1,36 @@
 "use client";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import type { EventWithMatches } from "@/types/api";
-import { 
-  AlertCircle, 
-  Clock, 
-  Database, 
-  Hash, 
+import {
+  AlertCircle,
+  Clock,
+  Database,
+  Hash,
   Shield,
   Target,
   Users,
-  ExternalLink,
-  Sparkles
+  Sparkles,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import Link from "next/link";
 
 interface EventDetailViewProps {
   event: EventWithMatches;
 }
 
 const severityConfig = {
-  NOT_CLASSIFIED: { color: "bg-gray-500", label: "Not Classified", icon: Shield },
+  NOT_CLASSIFIED: {
+    color: "bg-gray-500",
+    label: "Not Classified",
+    icon: Shield,
+  },
   LOW: { color: "bg-blue-500", label: "Low", icon: Shield },
   MEDIUM: { color: "bg-yellow-500", label: "Medium", icon: AlertCircle },
   HIGH: { color: "bg-orange-500", label: "High", icon: AlertCircle },
@@ -36,31 +43,36 @@ export function EventDetailView({ event }: EventDetailViewProps) {
 
   const formatRawData = (data: Record<string, unknown>) => {
     if (!data) return "No raw data available";
-    
+
     const formatted = Object.entries(data)
-      .filter(([key]) => !['simulationGenerated', 'templateUsed', 'generatedAt'].includes(key))
+      .filter(
+        ([key]) =>
+          !["simulationGenerated", "templateUsed", "generatedAt"].includes(key)
+      )
       .map(([key, value]) => {
         if (Array.isArray(value)) {
-          return `${key}: [${value.join(', ')}]`;
+          return `${key}: [${value.join(", ")}]`;
         }
         return `${key}: ${value}`;
       })
-      .join('\n');
-    
+      .join("\n");
+
     return formatted || "No displayable data";
   };
 
   const formatTimeAgo = (dateString: string) => {
     const date = new Date(dateString);
     const now = new Date();
-    const diffInMinutes = Math.floor((now.getTime() - date.getTime()) / (1000 * 60));
-    
-    if (diffInMinutes < 1) return 'just now';
+    const diffInMinutes = Math.floor(
+      (now.getTime() - date.getTime()) / (1000 * 60)
+    );
+
+    if (diffInMinutes < 1) return "just now";
     if (diffInMinutes < 60) return `${diffInMinutes} minutes ago`;
-    
+
     const diffInHours = Math.floor(diffInMinutes / 60);
     if (diffInHours < 24) return `${diffInHours} hours ago`;
-    
+
     const diffInDays = Math.floor(diffInHours / 24);
     return `${diffInDays} days ago`;
   };
@@ -77,8 +89,8 @@ export function EventDetailView({ event }: EventDetailViewProps) {
                 <CardTitle className="text-xl">{event.title}</CardTitle>
                 <CardDescription>{event.description}</CardDescription>
               </div>
-              <Badge 
-                variant="secondary" 
+              <Badge
+                variant="secondary"
                 className={`${severityInfo.color} text-white`}
               >
                 <SeverityIcon className="w-3 h-3 mr-1" />
@@ -101,7 +113,9 @@ export function EventDetailView({ event }: EventDetailViewProps) {
               <div className="flex items-center gap-2">
                 <Hash className="w-4 h-4 text-muted-foreground" />
                 <span className="font-medium">Correlation ID:</span>
-                <code className="text-xs bg-muted px-1 py-0.5 rounded">{event.correlationId}</code>
+                <code className="text-xs bg-muted px-1 py-0.5 rounded">
+                  {event.correlationId}
+                </code>
               </div>
               <div className="flex items-center gap-2">
                 <Target className="w-4 h-4 text-muted-foreground" />
@@ -142,7 +156,10 @@ export function EventDetailView({ event }: EventDetailViewProps) {
                   <Sparkles className="w-3 h-3 text-purple-500 absolute -top-1 -right-1 animate-pulse" />
                 </div>
                 AI Analysis
-                <Badge variant="secondary" className="text-xs bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                <Badge
+                  variant="secondary"
+                  className="text-xs bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200"
+                >
                   <Sparkles className="w-3 h-3 mr-1" />
                   AI Generated
                 </Badge>
@@ -192,10 +209,13 @@ export function EventDetailView({ event }: EventDetailViewProps) {
                   <Sparkles className="w-16 h-16 text-blue-300 dark:text-blue-600" />
                   <Sparkles className="w-8 h-8 text-purple-400 absolute top-0 right-0 animate-pulse" />
                 </div>
-                <h3 className="text-lg font-semibold mb-2 text-muted-foreground">AI Analysis Available</h3>
+                <h3 className="text-lg font-semibold mb-2 text-muted-foreground">
+                  AI Analysis Available
+                </h3>
                 <p className="text-sm text-muted-foreground mb-4 max-w-md mx-auto">
-                  Get AI-powered insights, summary, and recommendations for this event. 
-                  Click the &quot;AI Enrich&quot; button above to analyze this event.
+                  Get AI-powered insights, summary, and recommendations for this
+                  event. Click the &quot;AI Enrich&quot; button above to analyze
+                  this event.
                 </p>
                 <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
                   <Sparkles className="w-4 h-4" />
@@ -227,25 +247,29 @@ export function EventDetailView({ event }: EventDetailViewProps) {
             ) : (
               <div className="space-y-4">
                 {event.matchedTerms.map((match) => (
-                  <div key={match.id} className="border rounded-lg p-3 space-y-2">
+                  <div
+                    key={match.id}
+                    className="border rounded-lg p-3 space-y-2"
+                  >
                     <div className="flex items-center justify-between">
                       <Badge variant="outline" className="text-xs">
                         {match.term.termType}
                       </Badge>
                       {match.confidence && (
-                        <Badge 
-                          variant="secondary" 
+                        <Badge
                           className={`text-xs ${
-                            match.confidence > 0.8 ? 'bg-green-100 text-green-800' :
-                            match.confidence > 0.6 ? 'bg-yellow-100 text-yellow-800' :
-                            'bg-red-100 text-red-800'
+                            match.confidence > 0.8
+                              ? "bg-success text-success-foreground"
+                              : match.confidence > 0.6
+                              ? "bg-yellow-100 text-yellow-800"
+                              : "bg-red-100 text-red-800"
                           }`}
                         >
                           {Math.round(match.confidence * 100)}%
                         </Badge>
                       )}
                     </div>
-                    
+
                     <div>
                       <p className="font-medium text-sm">{match.term.term}</p>
                       <p className="text-xs text-muted-foreground">
@@ -259,17 +283,16 @@ export function EventDetailView({ event }: EventDetailViewProps) {
                     </div>
 
                     <Separator />
-                    
+
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-xs font-medium">{match.term.watchList.name}</p>
-                        <p className="text-xs text-muted-foreground">Watch List</p>
+                        <p className="text-xs font-medium">
+                          {match.term.watchList.name}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Watch List
+                        </p>
                       </div>
-                      <Button asChild variant="ghost" size="sm">
-                        <Link href={`/watch-lists/${match.term.watchList.id}`}>
-                          <ExternalLink className="w-3 h-3" />
-                        </Link>
-                      </Button>
                     </div>
                   </div>
                 ))}

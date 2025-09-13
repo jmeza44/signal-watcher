@@ -1,6 +1,9 @@
 "use client";
 
 import { Suspense } from "react";
+
+// Force dynamic rendering since this page uses real-time features
+export const dynamic = 'force-dynamic';
 import { AppLayout } from "@/components/layout/app-layout";
 import {
   EventsHeader,
