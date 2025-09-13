@@ -60,7 +60,7 @@ export function AIInsights({ data, isLoading }: AIInsightsProps) {
                   {Math.round(data.processingSuccessRate)}%
                 </span>
               </div>
-              <div className="w-full bg-gray-200 rounded-full h-2">
+              <div className="w-full bg-input rounded-full h-2">
                 <div 
                   className="bg-green-500 h-2 rounded-full" 
                   style={{ width: `${data.processingSuccessRate}%` }}
@@ -129,7 +129,7 @@ export function AIInsights({ data, isLoading }: AIInsightsProps) {
                           </Badge>
                         </div>
                       </div>
-                      <div className="w-full bg-gray-200 rounded-full h-1 mt-1">
+                      <div className="w-full bg-input rounded-full h-1 mt-1">
                         <div 
                           className={`h-1 rounded-full ${severityColors[severity as keyof typeof severityColors]}`}
                           style={{ width: `${percentage}%` }}
