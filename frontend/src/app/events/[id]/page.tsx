@@ -8,7 +8,7 @@ import { apiClient } from "@/lib/api-client";
 import type { EventWithMatches } from "@/types/api";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, RefreshCw, Sparkles } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import toastNotifications from "@/lib/toast-utils";
 
 export default function EventDetailPage() {
   const params = useParams();
@@ -19,7 +19,6 @@ export default function EventDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [enriching, setEnriching] = useState(false);
-  const [enrichmentSuccess, setEnrichmentSuccess] = useState(false);
 
   const loadEvent = async () => {
     if (!eventId) return;
@@ -30,7 +29,9 @@ export default function EventDetailPage() {
       const response = await apiClient.getEventWithMatches(eventId);
       setEvent(response.data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load event");
+      const errorMessage = err instanceof Error ? err.message : "Failed to load event";
+      setError(errorMessage);
+      toastNotifications.error("Failed to load event", errorMessage);
     } finally {
       setLoading(false);
     }
@@ -47,6 +48,9 @@ export default function EventDetailPage() {
   const handleEnrichEvent = async () => {
     if (!eventId) return;
 
+    const loadingToastId = "enriching-" + eventId;
+    toastNotifications.loading("Enriching event with AI insights...", loadingToastId);
+
     try {
       setEnriching(true);
       setError(null);
@@ -54,12 +58,14 @@ export default function EventDetailPage() {
 
       // Reload the event to get the updated AI data
       await loadEvent();
-      setEnrichmentSuccess(true);
-
-      // Hide success message after 3 seconds
-      setTimeout(() => setEnrichmentSuccess(false), 3000);
+      
+      toastNotifications.dismiss(loadingToastId);
+      toastNotifications.eventEnrichmentSuccess();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to enrich event");
+      const errorMessage = err instanceof Error ? err.message : "Failed to enrich event";
+      setError(errorMessage);
+      toastNotifications.dismiss(loadingToastId);
+      toastNotifications.eventEnrichmentError(errorMessage);
     } finally {
       setEnriching(false);
     }
@@ -113,23 +119,7 @@ export default function EventDetailPage() {
           </div>
         </div>
 
-        {/* Success State */}
-        {enrichmentSuccess && (
-          <Alert className="border-success-border bg-success text-success-foreground">
-            <Sparkles className="h-4 w-4" />
-            <AlertDescription>
-              AI enrichment completed successfully! The event has been analyzed
-              with new insights.
-            </AlertDescription>
-          </Alert>
-        )}
-
-        {/* Error State */}
-        {error && (
-          <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
+        {/* Alerts are now handled via toast notifications */}
 
         {/* Loading State */}
         {loading && (
