@@ -21,7 +21,7 @@ function EventsContent() {
   const filters = useEventFilters();
   const { events, error, loading, pagination, loadEvents } =
     useEventsData(filters);
-  useRealTimeEvents({
+  const { newEventIds } = useRealTimeEvents({
     filters,
     onNewEventReceived: loadEvents,
   });
@@ -44,7 +44,7 @@ function EventsContent() {
             <EventsHeatMapLegend />
             <EventsGrid
               events={events}
-              newEventIds={[]}
+              newEventIds={newEventIds}
             />
           </>
         )}

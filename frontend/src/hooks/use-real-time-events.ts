@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useCallback } from 'react'
+import { useEffect, useRef, useCallback, useState } from 'react'
 import { useEventUpdates } from '@/hooks/use-websocket'
 import { useEventNotifications } from '@/hooks/use-event-notifications'
 import { connectSocket, disconnectSocket, getSocket } from '@/lib/websocket-client'
@@ -14,6 +14,7 @@ interface UseRealTimeEventsProps {
 export function useRealTimeEvents({ filters, onNewEventReceived }: UseRealTimeEventsProps) {
   const { addNotification, ...notificationProps } = useEventNotifications()
   const connectionInitialized = useRef(false)
+  const [newEventIds, setNewEventIds] = useState<string[]>([])
 
   console.debug(`[${new Date().toLocaleTimeString()}] [useRealTimeEvents] hook render - connectionInitialized:`, connectionInitialized.current)
 
@@ -26,6 +27,20 @@ export function useRealTimeEvents({ filters, onNewEventReceived }: UseRealTimeEv
     // If notification was added (event matches filters) and we're on first page, refresh
     if (wasAdded && filters.offset === 0) {
       console.debug(`[${new Date().toLocaleTimeString()}] [useRealTimeEvents] Event matched filters and on first page, triggering refresh`)
+      
+      // Add the new event ID to track it as new
+      setNewEventIds(prev => {
+        if (!prev.includes(eventData.eventId)) {
+          return [...prev, eventData.eventId]
+        }
+        return prev
+      })
+      
+      // Clear the new event ID after 5 seconds to stop highlighting it
+      setTimeout(() => {
+        setNewEventIds(prev => prev.filter(id => id !== eventData.eventId))
+      }, 5000)
+      
       onNewEventReceived()
     } else {
       console.debug(`[${new Date().toLocaleTimeString()}] [useRealTimeEvents] Event notification not triggering refresh:`, { wasAdded, offset: filters.offset })
@@ -72,10 +87,16 @@ export function useRealTimeEvents({ filters, onNewEventReceived }: UseRealTimeEv
     }
   }, [])
 
+  // Clear new event IDs when filters change (except for offset changes)
+  useEffect(() => {
+    setNewEventIds([])
+  }, [filters.severity, filters.watchListId, filters.limit])
+
   useEventUpdates(handleNewEvent)
 
   return {
     ...notificationProps,
-    addNotification
+    addNotification,
+    newEventIds
   }
 }
