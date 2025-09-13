@@ -45,28 +45,6 @@ const data = {
       url: "/events",
       icon: Calendar,
     },
-    {
-      title: "Simulate",
-      url: "/simulate",
-      icon: Zap,
-    },
-  ],
-  navSecondary: [
-    {
-      title: "AI Analytics",
-      url: "/ai-analytics",
-      icon: BarChart3,
-    },
-    {
-      title: "System Health",
-      url: "/health",
-      icon: Activity,
-    },
-    {
-      title: "Settings",
-      url: "/settings",
-      icon: Settings,
-    },
   ],
 }
 
@@ -98,23 +76,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           <SidebarGroupContent>
             <SidebarMenu>
               {data.navMain.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild>
-                    <Link href={item.url}>
-                      <item.icon />
-                      <span>{item.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-        <SidebarGroup className="group-data-[collapsible=icon]:hidden">
-          <SidebarGroupLabel>Tools & Analytics</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {data.navSecondary.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild>
                     <Link href={item.url}>
