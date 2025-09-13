@@ -134,7 +134,7 @@ export function EventDetailView({ event }: EventDetailViewProps) {
 
         {/* AI Analysis (if available) */}
         {(event.summary || event.suggestion) && (
-          <Card className="border-blue-200 bg-gradient-to-br from-blue-50/50 to-purple-50/50 dark:border-blue-800 dark:from-blue-950/20 dark:to-purple-950/20">
+          <Card className="border-blue-200 bg-gradient-to-br from-blue-50/50 to-purple-50/50 dark:border-blue-800/50 dark:from-blue-950/20 dark:to-purple-950/20">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <div className="relative">
@@ -163,7 +163,7 @@ export function EventDetailView({ event }: EventDetailViewProps) {
                     <h4 className="font-medium">Summary</h4>
                     <Sparkles className="w-4 h-4 text-blue-500 opacity-60" />
                   </div>
-                  <p className="text-sm text-muted-foreground bg-white/60 dark:bg-gray-900/60 p-3 rounded-md border border-blue-100 dark:border-blue-900">
+                  <p className="text-sm text-muted-foreground bg-white/60 dark:bg-gray-900/60 p-3 rounded-md border border-blue-100 dark:border-blue-900/50">
                     {event.summary}
                   </p>
                 </div>
@@ -174,7 +174,7 @@ export function EventDetailView({ event }: EventDetailViewProps) {
                     <h4 className="font-medium">Suggestions</h4>
                     <Sparkles className="w-4 h-4 text-purple-500 opacity-60" />
                   </div>
-                  <p className="text-sm text-muted-foreground bg-white/60 dark:bg-gray-900/60 p-3 rounded-md border border-purple-100 dark:border-purple-900">
+                  <p className="text-sm text-muted-foreground bg-white/60 dark:bg-gray-900/60 p-3 rounded-md border border-purple-100 dark:border-purple-900/50">
                     {event.suggestion}
                   </p>
                 </div>
@@ -275,27 +275,6 @@ export function EventDetailView({ event }: EventDetailViewProps) {
                 ))}
               </div>
             )}
-          </CardContent>
-        </Card>
-
-        {/* Quick Actions */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Quick Actions</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            <Button variant="outline" size="sm" className="w-full justify-start">
-              <Shield className="w-4 h-4 mr-2" />
-              Mark as Investigated
-            </Button>
-            <Button variant="outline" size="sm" className="w-full justify-start">
-              <AlertCircle className="w-4 h-4 mr-2" />
-              Create Alert Rule
-            </Button>
-            <Button variant="outline" size="sm" className="w-full justify-start">
-              <ExternalLink className="w-4 h-4 mr-2" />
-              Export Event Data
-            </Button>
           </CardContent>
         </Card>
       </div>

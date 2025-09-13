@@ -56,7 +56,7 @@ export function AIInsights({ data, isLoading }: AIInsightsProps) {
             <div>
               <div className="flex justify-between items-center mb-2">
                 <span className="text-sm font-medium">Success Rate</span>
-                <span className="text-2xl font-bold text-green-600">
+                <span className="text-2xl font-bold">
                   {Math.round(data.processingSuccessRate)}%
                 </span>
               </div>
