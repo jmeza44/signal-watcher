@@ -8,6 +8,7 @@ import { FastifyInstance, FastifyPluginAsync } from "fastify";
 // Import core plugins explicitly for proper loading order
 import servicesPlugin from "./services";
 import { createEventGenerationTask } from './background-tasks/events-generation';
+import { createCleanupTask, createDevelopmentCleanupTask, createProductionCleanupTask } from './background-tasks/cleanup';
 
 // Pass --options via CLI arguments in command to enable these options.
 export const options = {};
@@ -60,8 +61,22 @@ const app: FastifyPluginAsync = async (fastify: FastifyInstance, opts): Promise<
       fastify.eventEmitter
     );
 
+    // Create data cleanup job based on environment
+    const isProduction = process.env.NODE_ENV === 'production';
+    const cleanupJob = isProduction 
+      ? createProductionCleanupTask(fastify.services.cleanup, fastify.log)
+      : createDevelopmentCleanupTask(fastify.services.cleanup, fastify.log);
+
     // `scheduler` is added by the fastify-schedule plugin
     fastify.scheduler.addSimpleIntervalJob(eventGenerationJob);
+    fastify.scheduler.addSimpleIntervalJob(cleanupJob);
+    
+    fastify.log.info({
+      environment: isProduction ? 'production' : 'development',
+      cleanupConfig: isProduction 
+        ? { intervalHours: 24, olderThanDays: 30 }
+        : { intervalHours: 1, olderThanHours: 1 }
+    }, 'Background cleanup task registered');
   });
 };
 

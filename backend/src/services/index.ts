@@ -7,6 +7,7 @@ import { EventService } from './EventService';
 import { AIEnrichmentService } from './AIEnrichmentService';
 import { DashboardService } from './DashboardService';
 import { AIPromptingLoggerService } from './AIPromptingLoggerService';
+import { CleanupService } from './CleanupService';
 
 // Extend Fastify instance with services
 declare module 'fastify' {
@@ -19,6 +20,7 @@ declare module 'fastify' {
       aiEnrichment: AIEnrichmentService;
       dashboard: DashboardService;
       aiPromptingLogger: AIPromptingLoggerService;
+      cleanup: CleanupService;
     };
   }
 }
@@ -45,6 +47,7 @@ export default fp(async (fastify: FastifyInstance) => {
   const aiPromptingLoggerService = new AIPromptingLoggerService(fastify.log);
   const aiEnrichmentService = new AIEnrichmentService(fastify.prisma, aiPromptingLoggerService);
   const dashboardService = new DashboardService(fastify.prisma);
+  const cleanupService = new CleanupService(fastify.prisma);
 
   // Decorate Fastify with services
   fastify.decorate('services', {
@@ -55,6 +58,7 @@ export default fp(async (fastify: FastifyInstance) => {
     aiEnrichment: aiEnrichmentService,
     dashboard: dashboardService,
     aiPromptingLogger: aiPromptingLoggerService,
+    cleanup: cleanupService,
   });
 
   fastify.log.info('Services registered successfully');

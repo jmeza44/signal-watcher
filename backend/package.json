@@ -19,7 +19,8 @@
     "db:migrate": "npx prisma migrate dev",
     "db:seed": "ts-node prisma/seed.ts",
     "db:reset": "npx prisma migrate reset --force && npm run db:seed",
-    "db:studio": "npx prisma studio"
+    "db:studio": "npx prisma studio",
+    "cleanup": "ts-node scripts/cleanup.ts"
   },
   "main": "dist/server.js",
   "keywords": [],
