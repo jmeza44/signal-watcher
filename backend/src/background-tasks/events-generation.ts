@@ -108,7 +108,7 @@ export const createEventGenerationTask = (
 
   return new SimpleIntervalJob(
     {
-      seconds: 30, // Generate event every 1 second
+      minutes: 5, // Generate event every 5 minutes
       runImmediately: false // Don't run immediately on startup
     },
     eventGenerationTask
