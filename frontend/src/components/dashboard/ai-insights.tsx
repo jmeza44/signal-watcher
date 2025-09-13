@@ -2,7 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AIEnhancementInsights } from "@/types/api";
-import { Brain, Clock, BarChart3, Lightbulb } from "lucide-react";
+import { Brain, Clock, BarChart3 } from "lucide-react";
 
 interface AIInsightsProps {
   data?: AIEnhancementInsights;
@@ -11,8 +11,8 @@ interface AIInsightsProps {
 
 const severityColors = {
   NOT_CLASSIFIED: "bg-gray-500",
-  LOW: "bg-green-500", 
-  MEDIUM: "bg-yellow-500",
+  LOW: "bg-success", 
+  MEDIUM: "bg-warning",
   HIGH: "bg-orange-500",
   CRITICAL: "bg-red-500"
 } as const;
@@ -62,7 +62,7 @@ export function AIInsights({ data, isLoading }: AIInsightsProps) {
               </div>
               <div className="w-full bg-input rounded-full h-2">
                 <div 
-                  className="bg-green-500 h-2 rounded-full" 
+                  className="bg-success h-2 rounded-full" 
                   style={{ width: `${data.processingSuccessRate}%` }}
                 />
               </div>

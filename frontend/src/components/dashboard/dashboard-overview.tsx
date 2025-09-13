@@ -10,8 +10,6 @@ import { WatchListStats } from "./watchlist-stats";
 import { AIInsights } from "./ai-insights";
 import { SourceAnalysisComponent } from "./source-analysis";
 import { AlertMetrics } from "./alert-metrics";
-import { QuickActions } from "./quick-actions";
-import { RecentEvents } from "./recent-events";
 import { RefreshCw, AlertCircle } from "lucide-react";
 
 export function DashboardOverview() {
@@ -69,7 +67,7 @@ export function DashboardOverview() {
       {insights?.alertWorthyMetrics && !isLoading && (
         <section>
           <h2 className="text-2xl font-semibold mb-4 flex items-center gap-2">
-            <AlertCircle className="h-6 w-6 text-orange-600" />
+            <AlertCircle className="h-6 w-6" />
             System Alerts
           </h2>
           <AlertMetrics

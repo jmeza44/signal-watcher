@@ -1,37 +1,37 @@
-import * as React from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Activity, AlertTriangle, CheckCircle, Clock } from "lucide-react"
+import * as React from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Activity, AlertTriangle, CheckCircle, Clock } from "lucide-react";
 
 interface StatsCardProps {
-  title: string
-  value: string | number
-  description?: string
-  trend?: string
-  icon?: React.ReactNode
-  variant?: "default" | "success" | "warning" | "destructive"
+  title: string;
+  value: string | number;
+  description?: string;
+  trend?: string;
+  icon?: React.ReactNode;
+  variant?: "default" | "success" | "warning" | "destructive";
 }
 
-export function StatsCard({ 
-  title, 
-  value, 
-  description, 
-  trend, 
-  icon, 
-  variant = "default" 
+export function StatsCard({
+  title,
+  value,
+  description,
+  trend,
+  icon,
+  variant = "default",
 }: StatsCardProps) {
   const getVariantStyles = () => {
     switch (variant) {
       case "success":
-        return "border-green-200 bg-green-50 dark:border-green-900 dark:bg-green-900/15"
+        return "border-success-border bg-success";
       case "warning":
-        return "border-yellow-200 bg-yellow-50 dark:border-yellow-900 dark:bg-yellow-900/15"
+        return "border-warning-border bg-warning";
       case "destructive":
-        return "border-red-200 bg-red-50 dark:border-red-900 dark:bg-red-900/15"
+        return "border-red-200 bg-red-50 dark:border-red-900 dark:bg-red-900/15";
       default:
-        return ""
+        return "";
     }
-  }
+  };
 
   return (
     <Card className={getVariantStyles()}>
@@ -51,7 +51,7 @@ export function StatsCard({
         )}
       </CardContent>
     </Card>
-  )
+  );
 }
 
 export function DashboardStats() {
@@ -90,5 +90,5 @@ export function DashboardStats() {
         variant="success"
       />
     </div>
-  )
+  );
 }

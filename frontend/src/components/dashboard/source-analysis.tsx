@@ -176,8 +176,8 @@ export function SourceAnalysisComponent({
                                 : source.averageSeverityScore >= 2
                                 ? "bg-orange-500"
                                 : source.averageSeverityScore >= 1
-                                ? "bg-yellow-500"
-                                : "bg-green-500"
+                                ? "bg-warning"
+                                : "bg-success"
                             }`}
                             style={{
                               width: `${
@@ -204,10 +204,10 @@ export function SourceAnalysisComponent({
                           <div
                             className={`h-1 rounded-full ${
                               source.consistencyScore >= 80
-                                ? "bg-green-500"
+                                ? "bg-success"
                                 : source.consistencyScore >= 60
-                                ? "bg-yellow-500"
-                                : "bg-red-500"
+                                ? "bg-warning"
+                                : "bg-destructive"
                             }`}
                             style={{ width: `${source.consistencyScore}%` }}
                           />

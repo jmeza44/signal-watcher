@@ -7,10 +7,8 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertWorthyMetrics } from "@/types/api";
 import {
-  AlertTriangle,
   Clock,
   TrendingUp,
   AlertOctagon,
@@ -54,17 +52,6 @@ export function AlertMetrics({ data, isLoading }: AlertMetricsProps) {
 
   return (
     <div className="space-y-4">
-      {/* Alert Summary */}
-      {hasAlerts && (
-        <Alert className="border-accent bg-accent/5">
-          <AlertTriangle />
-          <AlertDescription>
-            <strong>Attention Required:</strong> System has detected some issues
-            that may need your attention.
-          </AlertDescription>
-        </Alert>
-      )}
-
       <div className="grid gap-4 md:grid-cols-2">
         {/* Processing Backlog */}
         <Card
@@ -133,7 +120,7 @@ export function AlertMetrics({ data, isLoading }: AlertMetricsProps) {
                       data.highSeveritySpike.percentageChange > 0
                         ? "text-destructive"
                         : data.highSeveritySpike.percentageChange < 0
-                        ? "text-green-600"
+                        ? "text-success-foreground"
                         : "text-muted-foreground"
                     }`}
                   >

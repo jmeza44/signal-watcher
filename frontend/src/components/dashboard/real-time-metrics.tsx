@@ -11,8 +11,8 @@ interface RealTimeMetricsProps {
 
 const severityColors = {
   NOT_CLASSIFIED: "bg-gray-500 dark:bg-gray-400",
-  LOW: "bg-green-500 dark:bg-green-400", 
-  MEDIUM: "bg-yellow-500 dark:bg-yellow-400",
+  LOW: "bg-success", 
+  MEDIUM: "bg-warning",
   HIGH: "bg-orange-500 dark:bg-orange-400",
   CRITICAL: "bg-destructive-500 dark:bg-destructive-900"
 } as const;
