@@ -1,3 +1,5 @@
+"use client";
+
 import { AppLayout } from '@/components/layout/app-layout'
 import { WatchListForm } from '@/components/watch-lists/watch-list-form'
 
