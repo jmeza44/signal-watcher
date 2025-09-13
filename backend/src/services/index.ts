@@ -38,7 +38,7 @@ export default fp(async (fastify: FastifyInstance) => {
   const watchTermService = new WatchTermService(fastify.prisma);
   const eventGenerationService = new EventGenerationService(fastify.prisma);
   const eventService = new EventService(fastify.prisma);
-  const aiEnrichmentService = new AIEnrichmentService(fastify.prisma);
+  const aiEnrichmentService = new AIEnrichmentService(fastify.prisma, fastify.log);
 
   // Decorate Fastify with services
   fastify.decorate('services', {
