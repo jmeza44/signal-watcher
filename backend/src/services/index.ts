@@ -4,6 +4,7 @@ import { WatchListService } from './WatchListService';
 import { WatchTermService } from './WatchTermService';
 import { EventGenerationService } from './EventGenerationService';
 import { EventService } from './EventService';
+import { AIEnrichmentService } from './AIEnrichmentService';
 
 // Extend Fastify instance with services
 declare module 'fastify' {
@@ -13,6 +14,7 @@ declare module 'fastify' {
       watchTerm: WatchTermService;
       eventGeneration: EventGenerationService;
       event: EventService;
+      aiEnrichment: AIEnrichmentService;
     };
   }
 }
@@ -36,13 +38,15 @@ export default fp(async (fastify: FastifyInstance) => {
   const watchTermService = new WatchTermService(fastify.prisma);
   const eventGenerationService = new EventGenerationService(fastify.prisma);
   const eventService = new EventService(fastify.prisma);
+  const aiEnrichmentService = new AIEnrichmentService(fastify.prisma);
 
   // Decorate Fastify with services
   fastify.decorate('services', {
     watchList: watchListService,
     watchTerm: watchTermService,
     eventGeneration: eventGenerationService,
-    event: eventService
+    event: eventService,
+    aiEnrichment: aiEnrichmentService,
   });
 
   fastify.log.info('Services registered successfully');

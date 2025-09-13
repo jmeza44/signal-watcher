@@ -1,6 +1,7 @@
 import { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import { ValidationError, NotFoundError, DatabaseError } from '../../../plugins/error-handler';
 import { EVENT_TYPES, NewEventPayload } from '../../../plugins/event-emitter';
+import correlation from '@/plugins/correlation';
 
 const getEventsSchema = {
   querystring: {
@@ -53,9 +54,9 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
   // Clients can send { type: 'set_filters', filters: { severity: 'HIGH', watchListId: 'abc123', status: 'OPEN' } }
   fastify.get("/updates", { websocket: true }, (socket, req) => {
     const clientId = `client_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-    
+
     req.log.info({ clientId }, "WebSocket client connected for real-time event updates");
-    
+
     // Add to active connections with default filters (no filtering)
     activeConnections.set(socket, {
       socket,
@@ -78,18 +79,18 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
       for (const [connectionSocket, connectionData] of activeConnections) {
         if (connectionSocket.readyState === connectionSocket.OPEN) {
           const { filters } = connectionData;
-          
+
           // Apply filters - only send event if it matches client's filters
           let shouldSend = true;
-          
+
           if (filters.severity && eventPayload.severity !== filters.severity) {
             shouldSend = false;
           }
-          
+
           if (filters.watchListId && !eventPayload.watchListIds.includes(filters.watchListId)) {
             shouldSend = false;
           }
-          
+
           if (shouldSend) {
             const message = {
               type: 'new_event',
@@ -106,9 +107,9 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
             };
 
             connectionSocket.send(JSON.stringify(message));
-            
-            req.log.info({ 
-              clientId: connectionData.clientId, 
+
+            req.log.info({
+              clientId: connectionData.clientId,
               eventId: eventPayload.eventId,
               correlationId: eventPayload.correlationId,
               appliedFilters: filters
@@ -126,7 +127,7 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
       try {
         const message = JSON.parse(msg.toString());
         req.log.debug({ clientId, message }, "Received message from WebSocket client");
-        
+
         // Handle ping/pong for connection health
         if (message.type === 'ping') {
           socket.send(JSON.stringify({
@@ -134,35 +135,35 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
             timestamp: new Date().toISOString()
           }));
         }
-        
+
         // Handle filter updates
         if (message.type === 'set_filters') {
           const connectionData = activeConnections.get(socket);
           if (connectionData) {
             // Validate and update filters
             const validFilters: any = {};
-            
+
             if (message.filters.watchListId && typeof message.filters.watchListId === 'string') {
               validFilters.watchListId = message.filters.watchListId;
             }
-            
+
             if (message.filters.severity && ['NOT_CLASSIFIED', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'].includes(message.filters.severity)) {
               validFilters.severity = message.filters.severity;
             }
-            
+
             connectionData.filters = validFilters;
             activeConnections.set(socket, connectionData);
-            
+
             // Send confirmation
             socket.send(JSON.stringify({
               type: 'filters_updated',
               filters: validFilters,
               timestamp: new Date().toISOString()
             }));
-            
-            req.log.info({ 
-              clientId, 
-              filters: validFilters 
+
+            req.log.info({
+              clientId,
+              filters: validFilters
             }, 'Updated WebSocket client filters');
           }
         }
@@ -190,7 +191,7 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
   fastify.get('/stats/websocket', async (request, reply) => {
     const stats = {
       activeConnections: activeConnections.size,
-      connectionsWithFilters: Array.from(activeConnections.values()).filter(conn => 
+      connectionsWithFilters: Array.from(activeConnections.values()).filter(conn =>
         Object.keys(conn.filters).length > 0
       ).length,
       timestamp: new Date().toISOString()
@@ -282,6 +283,29 @@ const eventsApiPlugin: FastifyPluginAsync = async (fastify: FastifyInstance) => 
 
       request.log.error({ error, correlationId: request.correlationId }, 'Failed to retrieve event');
       throw new DatabaseError('Failed to retrieve event');
+    }
+  });
+
+  // GET /api/events/:id/enrich - Trigger AI enrichment for an event
+  fastify.get('/:id/enrich', { schema: eventParamsSchema }, async (request, reply) => {
+    const { id } = request.params as { id: string; };
+
+    try {
+      const enrichmentResult = await fastify.services.aiEnrichment.enrichEvent(id);
+
+      request.log.info({
+        eventId: id,
+        correlationId: request.correlationId
+      }, 'Triggered AI enrichment for event');
+
+      return reply.success({
+        data: enrichmentResult,
+        message: 'AI enrichment completed successfully',
+        meta: { correlationId: request.correlationId },
+      });
+    } catch (error) {
+      request.log.error({ error, correlationId: request.correlationId }, 'Failed to trigger AI enrichment');
+      throw new DatabaseError('Failed to trigger AI enrichment');
     }
   });
 
